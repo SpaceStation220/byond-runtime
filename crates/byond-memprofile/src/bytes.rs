@@ -37,12 +37,13 @@
 //! # Linux
 //!
 //! Re-derived, not assumed - the superseded claim that instance offsets are
-//! platform-independent is false, and five constants really do differ:
+//! platform-independent is false. The following sizes and offsets differ:
 //!
 //! | Constant | Windows | Linux |
 //! |---|---|---|
 //! | [`OBJ_BASE`] | 172 | 168 |
 //! | [`MOB_BASE`] | 204 | 200 |
+//! | [`APPEARANCE_BASE`] | 240 | 236 |
 //! | `MOB_EXTRA_CHAIN` | +184 | +180 |
 //! | `IMAGE_EXTRA_BYTES` | 272 | 268 |
 //! | [`client_base`] | 1200 / 1208 | 1160 / 1168 |
@@ -54,11 +55,9 @@
 //! strides, the datum/image/list/area/turf-node/string bases and the 32-byte
 //! assoc node - is byte-identical on both platforms.
 //!
-//! Provenance for the Linux column: each base traces to its own `malloc` /
-//! `operator new` site in `libbyond.so`, and every field offset to its read
-//! site in Linux `get_instance_mem_stats` / `count_running_proc_instances`.
-//! Confirmed unchanged at 516.1659, 1681 and 1684 - both ends of the supported
-//! range plus the middle. See byond-re's Linux instance byte table.
+//! The appearance slot size comes from the 516.1687 pool allocation.
+//! The other Linux rows come from allocations and field reads in
+//! `libbyond.so` on 516.1659, 1681 and 1684.
 
 /// Which set of constants to charge with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -107,6 +106,13 @@ pub const MOB_BASE: u64 = 204;
 pub const MOB_BASE: u64 = 200;
 /// `malloc(0x18)` in the list allocator / Linux `AllocList`.
 pub const LIST_BASE: u64 = 24;
+/// One pooled record, including its tree links.
+/// The slot stride in `appearance_slot_free` matches the allocation on
+/// 516.1687.
+#[cfg(target_os = "windows")]
+pub const APPEARANCE_BASE: u64 = 240;
+#[cfg(target_os = "linux")]
+pub const APPEARANCE_BASE: u64 = 236;
 /// `malloc(0x50)` in the image constructor at `0x20C4B0`, Windows 516.1669.
 /// Confirmed 2026-08-02 - see byond-re's atom instance layouts. It was the
 /// one base size that had only BYOND's accounting figure behind it; the

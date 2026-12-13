@@ -75,9 +75,10 @@ storage:
 	alist trees: 704 B (22 nodes)
 	turf var nodes: 6.00 KB
 	string table: 18.50 KB (398 live / 512 slots)
+	appearances: 1.91 MB (8000 live using 1.83 MB, 45.00 KB unused, 32.00 KB id table)
 	parked proc frames: 936 B (3 frames)
 
-not counted: the map, the misc/id array, appearances, and running or queued procs
+not counted: the map, the misc/id array, and running or queued procs
 # 47 clients charge their struct and vars only - a client's own buffers are not followed
 ```
 
@@ -88,16 +89,14 @@ Five things to read for:
   rather than left to look like an ordinary row.
 - **the `empty lists by type var:` section.** An empty list is not free - 24
   bytes of header each, a 4-byte table slot on top, and sometimes a vector
-  remnant, which is why `status_effects` above still has room for 32 elements
+  remnant, which is why `status_effects` above still has room for 16 elements
   it no longer holds. Its own section because the per-list rows are sorted by
   size and capped, which puts a bare empty at the very bottom of a page it will
   never reach. `3 of 4 charged` is the honest part: the fourth is held by no
   named var, so nothing here can name it.
-- **the `storage:` block** is everything that belongs to no typepath: table
-  pointer arrays plus every conditionally-walked class. Each row would read
-  `not walked` / `not resolved` instead of a number on a build where its recipe
-  did not resolve - `not counted:` below only lists what has no walk to
-  condition on at all.
+- **The `storage:` block** includes the [shared appearance pool](#appearances)
+  and other memory that belongs to no single typepath. The footer lists anything
+  this run could not count.
 - **the client footer line.** A client's base size and VarBlock are traced, but
   the buffers it owns are not followed, so its row is a floor rather than a
   total. Areas carry no such caveat - an area owns nothing past its VarBlock.
@@ -115,12 +114,12 @@ world.log << memprofile_lists()
 | Proc | What it gives you |
 |---|---|
 | `memprofile_init()` | Resolves every byondcore address. `""` on success, an error message otherwise |
-| `memprofile_census()` | Everything: typepath breakdown, lists with owners, var histogram, retained size |
+| `memprofile_census()` | Typepath breakdown, lists with owners, var histogram, retained size and shared storage including appearances |
 | `memprofile_lists()` | Just the lists, each named by its owner. Usually the one you want. Top 500 by default; `memprofile_lists(2000)` sees more, up to 25,000 returned; `memprofile_lists("all", "data/lists.txt")` dumps everything to a file |
 | `memprofile_var_histogram()` | Which var names cost the most rows |
-| `memprofile_diff()` | What moved since the previous call |
+| `memprofile_diff()` | Changes in types, lists and appearances since the previous call |
 | `memprofile_byond_compat()` | This tool's numbers next to BYOND's, for checking |
-| `memprofile_coverage()` | Which tables resolved on this build, decoded from JSON |
+| `memprofile_coverage()` | Which shared heap tables resolved on this build. The appearance row reports its own coverage |
 | `memprofile_base_sizes()` | What one row of each kind costs, decoded from JSON |
 | `memprofile_clear()` | Forgets the diff baseline and the debug buffer |
 
@@ -214,8 +213,9 @@ memprofile_census_json("data/census.jsonl")
 memprofile_lists_json("all", "data/lists.jsonl")
 ```
 
-Line 1 is the totals; every line after it is one row, tagged with a `"row"` key
-(`"type"`, `"list"` or `"var"`). So a full census streams:
+Line 1 holds the totals. Every line after it has a `"row"` key. A full census
+writes `"type"`, `"list"`, `"var"`, `"appearance_icon"`, `"appearance_state"`
+and `"appearance_holder"` rows.
 
 ```bash
 head -1 data/census.jsonl | python -m json.tool
@@ -244,8 +244,9 @@ Build `"[row["typepath"]]::[row["var"]]"` if you want the text. Per-*list* rows
 still have `owner`; that one is a rendered ownership chain and there is nothing
 else to build it from.
 
-The JSONL header carries the totals but none of the `*_truncated` flags a
-returned report has: a dump is not capped, so there is nothing for them to say.
+The JSONL header keeps the same top 40 appearance groups as a returned
+report. Its nested `*_truncated` flags apply only to that summary. The
+appearance rows following the header include every group.
 
 The call itself returns a receipt - `wrote`, `rows`, `total`, `truncated`.
 **Check `truncated`.** A path lifts the returned-string ceiling but still
@@ -361,12 +362,74 @@ ownership. Turf var nodes and alist storage are different: closing *that*
 ownership gap (visiting the nodes to find who holds a list) landed the same day
 as costing them (charging the nodes' own bytes into the `storage:` block), so
 here the two fixes happened to ship together rather than being the same fix.
-The map itself is still not costed either way - nothing walks it.
+The census reads map cells for appearance uses but does not charge map storage.
+
+## Appearances
+
+Look for `appearances` under `storage:` in `memprofile_census()`. BYOND shares
+identical appearances across atoms and images. Each live record counts once,
+even if thousands of objects use it.
+
+The total includes live records, unused slots in the pool and the appearance
+ID table. BYOND allocates records in groups of 256 and grows the ID table
+separately. Both can keep space after the live count drops.
+
+The live count includes BYOND's placeholder once the pool reaches ID 65535.
+BYOND trims empty groups from the end of the pool. The group with the
+placeholder stays occupied, so the pool can still hold about 15 MB of unused
+slots even after you release every appearance you created.
+
+The estimate excludes pool bookkeeping, allocator overhead and separate
+allocations such as filter records, overlay lists and mutable appearance
+buffers.
+
+The JSON census and JSON Lines header carry the same row in `footer.storage`.
+Find `label == "appearances"`. When `walked` is true, `count` is the live count
+and `bytes` is the sum of `live_bytes`, `unused_bytes` and `id_table_bytes`.
+The ID table is charged here only. If the manager could not be read,
+`walked` is false and the text report says `not resolved`.
+
+`memprofile_diff_json()` reports `appearance_count_change` and
+`appearance_bytes_change` as signed decimal strings. Both are null without
+two comparable readings.
+
+### Which icons cost the most
+
+The full census ranks live appearances by icon and by icon plus state.
+Each row shows the number of distinct records and the space those records
+take. Both rankings describe the same bytes. Adding them together would
+double the total. Unused slots, the ID table and the reserved placeholder
+belong to neither ranking. The icon file's own size is separate.
+
+### What uses the appearances
+
+The third ranking lists the types currently using each icon. A hundred
+objects sharing one appearance count as one record in the first ranking
+and 100 direct uses here. The profiler reads the current appearance of
+each object, mob, map tile, area and image. It also counts entries in
+their immediate overlays and underlays, including repeated entries.
+It skips empty entries. A layer with no icon of its own goes under
+`<no icon>`, even if the renderer would inherit one. Images share a
+single `/image` group because the image table has no type paths.
+
+Use counts do not measure ownership. A list can keep a look alive without
+anything wearing it. Nested layers, variables, cached pixel offsets and
+past turf states can also contribute live records without a direct use.
+
+`memprofile_census_json()` returns `footer.appearance_details` with ranked
+`icons`, `states` and `holders` arrays. The first two have `count` and
+`bytes`. The third has `typepath`, `direct`, `overlays` and `underlays`.
+Every row has `icon_id` and `icon`. A compiled icon normally shows its path.
+An icon without a filename shows its ID, such as `icon #2`.
+
+`unlisted` counts live records without public IDs. Check `holders_skipped`
+for tables the profiler could not read. If grouping runs out of memory,
+`unavailable` gives the reason and the storage total is still available.
 
 ## What it does not count
 
-The map, the misc/id array, appearances, and running or queued procs -
-unconditionally, since nothing here walks them.
+The census excludes storage for the map, the general misc/id array and
+running or queued procs.
 
 Turf storage, alist storage and the string table are costed, but
 **conditionally** - a build whose census recipes fail, or a caller that skipped
@@ -400,10 +463,10 @@ That export is the correctness harness for everything else here. Without it a
 table the walk never visits looks identical to a correct scan: the numbers are
 just smaller, and nothing says so.
 
-Only the `objects` section is reproduced, deliberately. It walks precisely the
-tables this census walks, so a match is a real statement about the census.
-`prototypes` and `procs` would not be - they read globals nothing here touches,
-so agreeing or disagreeing with them proves nothing either way.
+The compatibility check covers only the `objects` section.
+The appearance row in BYOND's `prototypes` section uses a different formula.
+On 516.1687 it charges 28 bytes per live record, 8 per chunk and the ID table.
+The census charges the space reserved for full records, including unused slots.
 
 The two sizings agree on every term in that section. The split stays because the
 compat diff proves *which tables* the walk visits, which is independent of
@@ -418,12 +481,12 @@ globals cover the same ranges.
 **Byte reporting works on both platforms.** Instance offsets are not
 platform-independent - the obj-type prototype stride alone is 152 on Windows
 and 148 on Linux - so Linux has its own column, re-derived from `libbyond.so`
-rather than carried across. Five constants really do differ (obj
+rather than carried across. The differences include obj
 168 vs 172, mob 200 vs 204, the mob-only chain +180 vs +184, the image
-sub-object 268 vs 272, the client 1160/1168 vs 1200/1208), plus the
+sub-object 268 vs 272, the client 1160/1168 vs 1200/1208, plus the
 `ExecutionContext` size and its two iterator offsets. Every one of them traces
 to a Linux allocation or read site, checked unchanged at 516.1659, 1681 and
-1684.
+1684. An appearance slot takes 236 bytes on Linux and 240 on Windows.
 
 The `ProcInstance` is 144 bytes on both platforms, not 148. BYOND's only
 allocation path is a `proc_return_queue` pool pop or `malloc(0x90)`, and all
@@ -623,6 +686,7 @@ largest single allocation in the function.
 |---|---|
 | `src/lib.rs` | The DM `call_ext()` exports |
 | `src/bytes.rs` | Per-instance byte formulas, both sizing policies |
+| `src/appearances.rs` and `src/appearances/` | The shared appearance pool, icon and state rankings, and current uses |
 | `src/census.rs` | The visitor - one walk produces every section |
 | `src/owners.rs` | Shortest path from a named root to each list |
 | `src/retained.rs` | Refcount-1 attribution |
@@ -824,7 +888,12 @@ it is a build error in a shipping crate. It would also cost that crate a
 full-image scan it never reads - `unique_match` cannot early-exit, because it
 has to prove uniqueness.
 
-Three patterns, pick by how the recipe can fail:
+Appearances reuse existing lookups in `RECORDER_CATALOG`, `JIT_CATALOG` and
+`AUXTOOLS_CATALOG` on covered 516 builds. Only the full census groups
+appearances, visits map cells and expands layer lists. Diffs read just the
+pool totals.
+
+For new recipes, pick by how the recipe can fail:
 
 | Anchor | Where it goes | Why |
 |---|---|---|

@@ -197,9 +197,7 @@ pub fn world() -> (Census, Vec<OwnerEdge>) {
 		c.table_overhead_bytes += 4 * count as u64;
 	}
 
-	// The four storage classes that closed 2026-08-02, all walked here so the
-	// README sample shows what a real Windows run looks like rather than the
-	// "not walked" case every other test already covers.
+	// Keep the README example on Windows sizes even when rendered on Linux.
 	c.turfs_walked = true;
 	c.turf_node_bytes = 6_144; // 128 modified turfs at the 24-byte base + vars
 	c.alists_walked = true;
@@ -218,6 +216,12 @@ pub fn world() -> (Census, Vec<OwnerEdge>) {
 		slots: 512,
 		live: 398,
 		char_bytes: 6_204,
+	});
+	c.appearances = Some(crate::appearances::AppearanceStats {
+		live: 8_000,
+		live_bytes: 1_920_000,
+		unused_bytes: 46_080,
+		id_table_bytes: 32_768,
 	});
 
 	let edges = vec![

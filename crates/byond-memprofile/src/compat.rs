@@ -7,16 +7,15 @@
 //!
 //! # Why only the `objects` section
 //!
-//! `objects` (mobs, objs, datums, images, lists) walks precisely the tables the
-//! census walks, over globals `byond_scan` already resolves. That makes a match
+//! The census walks all the `objects` tables (mobs, objs, datums, images,
+//! lists and alists) over globals `byond_scan` resolves. That makes a match
 //! a real statement about the census.
 //!
-//! The other sections would not be. `prototypes` needs `byond_miscs`,
-//! `mob_type_count` and the AppearanceManager; `procs` needs `proc_queue_head`
-//! and the running call chain; `map` needs the hash-bucket arrays. None of
-//! those are in the catalog, and none share the census's traversal, so
-//! reproducing them would cost several new signatures and prove nothing about
-//! the walk.
+//! The other sections need tables the census skips, including `byond_miscs`
+//! for prototypes and `proc_queue_head` for procs.
+//! BYOND's prototype section charges only 28 bytes per live appearance on
+//! 516.1687.
+//! The census measures space reserved for full records instead.
 //!
 //! # Formula evidence, not the runtime support gate
 //!

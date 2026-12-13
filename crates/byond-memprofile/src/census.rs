@@ -13,6 +13,7 @@ use byond_heap::{
 use rustc_hash::FxHashMap;
 
 use crate::{
+	appearances::{self, AppearanceStats},
 	bitset::BitSet,
 	bytes::{self, Sizing},
 	paged::Paged,
@@ -618,6 +619,11 @@ pub struct Census {
 	/// it was never read at all - the same distinction `turfs_walked` draws
 	/// for turf storage.
 	pub strings: Option<walk::StringTableStats>,
+	/// The shared pool and its own id table, separate from
+	/// `table_overhead_bytes`.
+	pub appearances: Option<AppearanceStats>,
+	/// Only full reports pay for grouping appearances and counting their users.
+	pub appearance_details: Option<Result<appearances::Breakdown, &'static str>>,
 	/// Bytes for every parked proc frame visited: sleeping and waiting chains,
 	/// callees included. See `bytes::suspended_frame_bytes`.
 	pub proc_frame_bytes: u64,
@@ -775,6 +781,7 @@ fn byond_build() -> u32 {
 /// answers both the true-bytes and the BYOND-compat question.
 pub struct CensusVisitor {
 	census: Census,
+	attachments: Option<appearances::Attachments>,
 	/// One bit per list: has a named root already claimed it?
 	///
 	/// Drives [`CensusVisitor::is_duplicate_root`]. Empty until
@@ -804,6 +811,7 @@ impl CensusVisitor {
 				..Census::default()
 			},
 			seeded: BitSet::default(),
+			attachments: None,
 			owner_budget: MAX_OWNER_EDGES,
 		}
 	}
@@ -1054,6 +1062,10 @@ impl HeapVisitor for CensusVisitor {
 	}
 
 	unsafe fn visit_instance(&mut self, holder: &Holder, instance: *const u8) {
+		if let Some(attachments) = &mut self.attachments {
+			// SAFETY: The instance is live and its kind determines the layout.
+			unsafe { attachments.visit(holder, instance) };
+		}
 		self.census
 			.by_type
 			.entry(type_bucket(holder))
@@ -1168,7 +1180,15 @@ impl HeapVisitor for CensusVisitor {
 /// Same contract as `byond_heap::walk`: symbols resolved, BYOND quiescent. Call
 /// only from a DM-invoked export.
 pub unsafe fn run() -> Census {
+	unsafe { run_with_details(true) }
+}
+
+pub(crate) unsafe fn run_with_details(full: bool) -> Census {
 	let mut visitor = CensusVisitor::new();
+	visitor.census.appearances = unsafe { appearances::read() };
+	if full && visitor.census.appearances.is_some() {
+		visitor.attachments = Some(appearances::Attachments::default());
+	}
 	// Both arrays are keyed by list id, so both are sized from the table count
 	// before the walk starts. Neither failure is fatal - the rest of the report
 	// is still worth having, and a garbage table count should not be the thing
@@ -1202,6 +1222,9 @@ pub unsafe fn run() -> Census {
 	walk::walk_alists(&mut visitor);
 	walk::walk_suspended_procs(&mut visitor);
 	walk::walk_client_waits(&mut visitor);
+	if let Some(attached) = visitor.attachments.take() {
+		visitor.census.appearance_details = Some(unsafe { attached.finish() });
+	}
 	let mut census = visitor.finish();
 	// Read after the walks rather than before: a walk that bailed on an
 	// implausible bucket count still reports itself available, and the

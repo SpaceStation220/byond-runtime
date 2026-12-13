@@ -14,11 +14,15 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 byond-heap = { path = "../byond-heap" }
-# Only for the three exported-symbol lookups in `compat`. The scanner alone, no
-# byond-catalog: this crate defines its own private recipes and must not touch
-# CATALOG, which datum-refscanner asserts is exactly its own list.
+# BYOND's report exports and the appearance, turf and layer lookups.
 byond-scan = "0.2"
 parking_lot = "0.12"
 rustc-hash = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+[target."cfg(windows)".dependencies]
+byond-catalog = { path = "../byond-catalog", default-features = false, features = ["catalog-windows"] }
+
+[target."cfg(unix)".dependencies]
+byond-catalog = { path = "../byond-catalog", default-features = false, features = ["catalog-linux"] }

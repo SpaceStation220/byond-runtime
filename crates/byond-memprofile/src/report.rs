@@ -47,13 +47,7 @@ fn collect(body: impl FnOnce(&mut Vec<u8>) -> std::io::Result<()>) -> String {
 /// a number that looks like a full accounting but silently excludes half the
 /// heap is worse than no number.
 ///
-/// Computed rather than a literal, because turf var nodes, alist storage and
-/// the string table are all *conditionally* costed now - Linux, a build whose
-/// census recipes fail, or a caller that skipped `ExtraCatalog::Census` all
-/// leave them uncounted, so a fixed string would either over- or under-claim
-/// depending on the run. `the map`, `the misc/id array`, `appearances` and
-/// `running or queued procs` have no walk to condition on: nothing here will
-/// ever cost them, so they stay unconditional.
+/// Each table can fail to resolve independently on a given build.
 pub(crate) fn exclusions(census: &Census) -> String {
 	let mut parts: Vec<&str> = Vec::new();
 	if !census.turfs_walked {
@@ -67,7 +61,9 @@ pub(crate) fn exclusions(census: &Census) -> String {
 	}
 	parts.push("the map");
 	parts.push("the misc/id array");
-	parts.push("appearances");
+	if census.appearances.is_none() {
+		parts.push("appearances");
+	}
 	if !census.suspended_walked {
 		parts.push("suspended proc frames");
 	}
@@ -136,7 +132,7 @@ pub(crate) fn orphan_sources(census: &Census) -> String {
 /// once `memprofile_lists` needed a real limit next to it.
 pub(crate) const DEFAULT_LIMIT: usize = 40;
 
-fn human(bytes: u64) -> String {
+pub(crate) fn human(bytes: u64) -> String {
 	const UNITS: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
 	let mut value = bytes as f64;
 	let mut unit = 0;
@@ -793,6 +789,13 @@ pub fn write_diff<W: Write>(
 		"diff: lists {:+}, list bytes {:+}",
 		diff.list_count_change, diff.list_bytes_change
 	)?;
+	if let Some(change) = diff.appearances {
+		writeln!(
+			out,
+			"\tappearances {:+}, appearance bytes {:+}",
+			change.count, change.bytes
+		)?;
+	}
 	if diff.types.is_empty() {
 		return writeln!(out, "\tno typepath changed");
 	}
@@ -871,6 +874,18 @@ pub fn write_storage<W: Write>(
 		)?,
 		None => writeln!(out, "\tstring table: not resolved")?,
 	}
+	match census.appearances {
+		Some(stats) => writeln!(
+			out,
+			"\tappearances: {} ({} live using {}, {} unused, {} id table)",
+			human(stats.total_bytes()),
+			stats.live,
+			human(stats.live_bytes),
+			human(stats.unused_bytes),
+			human(stats.id_table_bytes),
+		)?,
+		None => writeln!(out, "\tappearances: not resolved")?,
+	}
 	if census.suspended_walked {
 		writeln!(
 			out,
@@ -920,6 +935,7 @@ pub fn format_full(
 		write_retained(out, retained, resolver, DEFAULT_LIMIT)?;
 		writeln!(out)?;
 		write_storage(out, census, sizing)?;
+		crate::appearances::report::write(out, census, resolver)?;
 		writeln!(out)?;
 		write_footer(out, census)
 	})
@@ -950,6 +966,7 @@ pub fn format_without_owners(
 		write_var_histogram(out, census, resolver, DEFAULT_LIMIT)?;
 		writeln!(out)?;
 		write_storage(out, census, sizing)?;
+		crate::appearances::report::write(out, census, resolver)?;
 		writeln!(out)?;
 		write_footer(out, census)
 	})
@@ -1324,6 +1341,7 @@ mod tests {
 		assert!(exclusions(&c).contains("turf storage"));
 		assert!(exclusions(&c).contains("alist storage"));
 		assert!(exclusions(&c).contains("the string table"));
+		assert!(exclusions(&c).contains("appearances"));
 		assert!(exclusions(&c).contains("suspended proc frames"));
 		assert!(exclusions(&c).contains("procs waiting on a reply"));
 
@@ -1332,16 +1350,17 @@ mod tests {
 		c.suspended_walked = true;
 		c.client_waits_walked = true;
 		c.strings = Some(byond_heap::walk::StringTableStats::default());
+		c.appearances = Some(crate::appearances::AppearanceStats::default());
 		let text = exclusions(&c);
 		assert!(!text.contains("turf storage"), "{text}");
 		assert!(!text.contains("alist storage"), "{text}");
 		assert!(!text.contains("the string table"), "{text}");
+		assert!(!text.contains("appearances"), "{text}");
 		assert!(!text.contains("suspended proc frames"), "{text}");
 		assert!(!text.contains("procs waiting on a reply"), "{text}");
 		// Nothing walks these, so they never come off the list.
 		assert!(text.contains("the map"), "{text}");
 		assert!(text.contains("the misc/id array"), "{text}");
-		assert!(text.contains("appearances"), "{text}");
 		assert!(text.contains("running or queued procs"), "{text}");
 	}
 
@@ -1355,6 +1374,7 @@ mod tests {
 		assert!(text.contains("alist trees: not walked"), "{text}");
 		assert!(text.contains("turf var nodes: not walked"), "{text}");
 		assert!(text.contains("string table: not resolved"), "{text}");
+		assert!(text.contains("appearances: not resolved"), "{text}");
 		assert!(text.contains("parked proc frames: not walked"), "{text}");
 
 		c.turfs_walked = true;
@@ -1366,6 +1386,7 @@ mod tests {
 			char_bytes: 3000,
 		});
 		c.proc_frames = 2;
+		c.appearances = Some(crate::appearances::AppearanceStats::default());
 		c.proc_frame_bytes = 624;
 		let text = format_storage(&c, Sizing::True);
 		assert!(text.contains("turf var nodes: 240 B"), "{text}");

@@ -8,6 +8,7 @@ use parking_lot::Mutex;
 use rustc_hash::FxHashMap;
 
 use crate::{
+	appearances::AppearanceStats,
 	bytes::Sizing,
 	census::{Census, TypeTotals},
 };
@@ -20,6 +21,7 @@ pub struct Snapshot {
 	pub by_type: FxHashMap<u32, TypeTotals>,
 	pub list_count: u64,
 	pub list_bytes: u64,
+	pub appearances: Option<AppearanceStats>,
 }
 
 impl Snapshot {
@@ -29,6 +31,7 @@ impl Snapshot {
 			by_type: census.by_type.clone(),
 			list_count: census.lists.live() as u64,
 			list_bytes: census.list_bytes(sizing),
+			appearances: census.appearances,
 		}
 	}
 }
@@ -55,6 +58,13 @@ impl TypeDelta {
 	}
 }
 
+/// Pool space can stay allocated when the live count drops.
+#[derive(Debug, Clone, Copy)]
+pub struct AppearanceDelta {
+	pub count: i64,
+	pub bytes: i64,
+}
+
 /// What changed between two censuses.
 #[derive(Debug, Default)]
 pub struct Diff {
@@ -63,6 +73,8 @@ pub struct Diff {
 	pub types: Vec<TypeDelta>,
 	pub list_count_change: i64,
 	pub list_bytes_change: i64,
+	/// Only comparable if both censuses could read the manager.
+	pub appearances: Option<AppearanceDelta>,
 }
 
 /// Compare two snapshots.
@@ -104,6 +116,13 @@ pub fn diff(before: &Snapshot, after: &Snapshot) -> Diff {
 		types,
 		list_count_change: after.list_count as i64 - before.list_count as i64,
 		list_bytes_change: after.list_bytes as i64 - before.list_bytes as i64,
+		appearances: before
+			.appearances
+			.zip(after.appearances)
+			.map(|(b, a)| AppearanceDelta {
+				count: a.live as i64 - b.live as i64,
+				bytes: a.total_bytes() as i64 - b.total_bytes() as i64,
+			}),
 	}
 }
 
@@ -162,8 +181,7 @@ mod tests {
 					})
 				})
 				.collect(),
-			list_count: 0,
-			list_bytes: 0,
+			..Snapshot::default()
 		}
 	}
 

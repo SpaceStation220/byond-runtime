@@ -19,11 +19,8 @@
 //!
 //! # What it does not count
 //!
-//! Unconditionally: the map, the misc/id array, appearances, and running or
-//! queued procs. Turf storage, alist storage and the string table are costed
-//! but *conditionally* - Linux, a build whose census recipes fail, or a caller
-//! that skipped `ExtraCatalog::Census` all leave them unwalked. Every printed
-//! total says so for the run that produced it - see [`report::exclusions`].
+//! The map, the misc/id array and running or queued procs are always excluded.
+//! [`report::exclusions`] also names any tables this run could not read.
 
 #![allow(unsafe_op_in_unsafe_fn)]
 
@@ -36,6 +33,7 @@ use std::{
 
 use byond_heap::{debug_line, globals, logging, symbols, walk::HolderKind};
 
+pub mod appearances;
 mod bitset;
 pub mod bytes;
 pub mod census;
@@ -105,7 +103,7 @@ fn ready() -> Result<(), String> {
 ///
 /// # Safety
 /// Callers are DM exports, so BYOND is quiescent and on its own thread.
-unsafe fn refresh() -> census::Census {
+unsafe fn refresh(full: bool) -> census::Census {
 	// Free the last report *before* the walk, not when the next one is handed
 	// back. `byond_return` runs after the new report has been fully built, so
 	// dropping there leaves both alive across the whole census - the exact
@@ -116,7 +114,7 @@ unsafe fn refresh() -> census::Census {
 	// `dump_census_to_file` and `dump_lists_to_file` each call it once, first.
 	// Every export that skips it returns something small.
 	RETURN_BUF.with(|cell| *cell.borrow_mut() = CString::default());
-	let census = census::run();
+	let census = census::run_with_details(full);
 	debug_line!(
 		"census: {} instances across {} typepaths, {} lists in {} table slots, {} list references \
 		 ({} stored, {} duplicate roots dropped){}",
@@ -164,8 +162,11 @@ const LIVE: resolve::Live = resolve::Live;
 /// report instead of aborting. An allocation failure aborts whatever the panic
 /// setting, so one anywhere in here kills DreamDaemon - which is a
 /// particularly bad way for a memory profiler to answer the question.
-unsafe fn with_census(body: impl FnOnce(&census::Census) -> Result<String, String>) -> String {
-	match body(&refresh()) {
+unsafe fn with_census(
+	full: bool,
+	body: impl FnOnce(&census::Census) -> Result<String, String>,
+) -> String {
+	match body(&refresh(full)) {
 		Ok(text) => text,
 		Err(err) => format!("census failed: {err}\n"),
 	}
@@ -185,7 +186,7 @@ unsafe fn with_census_json(
 	kind: &'static str,
 	body: impl FnOnce(&census::Census) -> Result<String, String>,
 ) -> String {
-	match body(&refresh()) {
+	match body(&refresh(kind == "census")) {
 		Ok(text) => text,
 		Err(err) => json::error(kind, &format!("census failed: {err}")),
 	}
@@ -386,7 +387,7 @@ fn parse_path_arg<'a>(args: &[&'a str]) -> Option<&'a str> {
 /// Same contract as [`refresh`]: called from a DM export, so BYOND is
 /// quiescent and on its own thread.
 unsafe fn write_lists_to_file(path: &str, limit: usize) -> String {
-	let census = refresh();
+	let census = refresh(false);
 	let result = (|| {
 		let paths = owner_paths(&census)?;
 		let retained = retained::attribute(&census.lists, &paths, Sizing::True)?;
@@ -439,13 +440,13 @@ fn dump_receipt(kind: &'static str, path: &str, total: u64, rows: Result<u64, St
 #[unsafe(no_mangle)]
 pub extern "C" fn memprofile_init(_argc: c_int, _argv: *const *const c_char) -> *const c_char {
 	logging::set_target("byond_memprofile");
-	// The census opt-in: two extra full-image signature scans that resolve the
-	// turf and alist tables. `datum_refscanner` deliberately does not pay for
-	// these - see `symbols::ExtraCatalog`.
 	let err = symbols::init_with(symbols::ExtraCatalog::Census).err();
 	match &err {
 		Some(err) => debug_line!("init failed: {err}"),
-		None => debug_line!("init ok on build {}", symbols::get().build),
+		None => {
+			appearances::init();
+			debug_line!("init ok on build {}", symbols::get().build);
+		}
 	}
 	byond_return(err)
 }
@@ -459,11 +460,9 @@ pub extern "C" fn memprofile_census(_argc: c_int, _argv: *const *const c_char) -
 		return byond_return(Some(err));
 	}
 	let text = unsafe {
-		with_census(|census| {
-			// Degrades rather than fails, unlike every other owner-dependent
-			// export here: this one is four-sixths sections that never read
-			// an edge, and a world too big to attribute is exactly a world
-			// someone needs the typepath totals for.
+		with_census(true, |census| {
+			// A world too big to trace list owners still needs the independent
+			// totals.
 			let attributed = owner_paths(census).and_then(|paths| {
 				let retained = retained::attribute(&census.lists, &paths, Sizing::True)?;
 				Ok((paths, retained))
@@ -510,7 +509,7 @@ pub unsafe extern "C" fn memprofile_lists(
 	let text = match path {
 		Some(path) => unsafe { write_lists_to_file(path, limit) },
 		None => unsafe {
-			with_census(|census| {
+			with_census(false, |census| {
 				let paths = owner_paths(census)?;
 				let retained = retained::attribute(&census.lists, &paths, Sizing::True)?;
 				Ok(report::format_lists(
@@ -539,7 +538,7 @@ pub extern "C" fn memprofile_var_histogram(
 		return byond_return(Some(err));
 	}
 	let text = unsafe {
-		with_census(|census| {
+		with_census(false, |census| {
 			Ok(report::format_var_histogram(
 				census,
 				&LIVE,
@@ -561,7 +560,7 @@ pub extern "C" fn memprofile_diff(_argc: c_int, _argv: *const *const c_char) -> 
 		return byond_return(Some(err));
 	}
 	let text = unsafe {
-		with_census(|census| {
+		with_census(false, |census| {
 			Ok(match snapshot::record(census, Sizing::True)? {
 				Some(diff) => report::format_diff(&diff, &LIVE, report::DEFAULT_LIMIT),
 				None => "baseline recorded - call again to see what moved\n".to_string(),
@@ -586,7 +585,7 @@ pub extern "C" fn memprofile_byond_compat(
 		return byond_return(Some(err));
 	}
 	let text = unsafe {
-		with_census(|census| {
+		with_census(false, |census| {
 			let mut out = String::from("=== byond_memprofile ===\n");
 			out.push_str(&compat::format_objects_section(census));
 			out.push_str("\n=== byondcore GetServerMemUsage ===\n");
@@ -632,13 +631,8 @@ pub unsafe extern "C" fn memprofile_census_json(
 		Some(path) => unsafe { dump_census_to_file(path) },
 		None => unsafe {
 			with_census_json("census", |census| {
-				// Degrades rather than fails, exactly as `memprofile_census`
-				// does - the two are the same report in two formats and
-				// they had no business disagreeing about whether a world
-				// too big to attribute gets an answer at all. It was the
-				// JSON one that refused, which is the one the tgui panel
-				// reads, so a real station got an error box where the
-				// text export would have printed four of its six sections.
+				// Keep the same partial report as the text census on large
+				// worlds.
 				let attributed = owner_paths(census).and_then(|paths| {
 					let retained = retained::attribute(&census.lists, &paths, Sizing::True)?;
 					Ok((paths, retained))
@@ -797,7 +791,7 @@ pub extern "C" fn memprofile_byond_compat_json(
 /// # Safety
 /// Same contract as [`refresh`].
 unsafe fn dump_census_to_file(path: &str) -> String {
-	let census = refresh();
+	let census = refresh(true);
 	let rows = (|| {
 		let paths = owner_paths(&census)?;
 		let retained = retained::attribute(&census.lists, &paths, Sizing::True)?;
@@ -816,7 +810,7 @@ unsafe fn dump_census_to_file(path: &str) -> String {
 /// # Safety
 /// Same contract as [`refresh`].
 unsafe fn dump_lists_to_file(path: &str, limit: usize) -> String {
-	let census = refresh();
+	let census = refresh(false);
 	let rows = (|| {
 		let paths = owner_paths(&census)?;
 		let retained = retained::attribute(&census.lists, &paths, Sizing::True)?;

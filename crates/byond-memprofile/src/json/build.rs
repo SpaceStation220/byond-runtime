@@ -15,10 +15,10 @@ use byond_heap::walk::{HolderKind, ListWalkStatus};
 use super::{
 	Jsonl, Limits,
 	rows::{
-		BaseSizeRow, BaseSizesPayload, CensusHeader, CensusPayload, CensusWithoutOwnersPayload,
-		CompatPayload, CompatRow, DiffPayload, DiffRow, Footer, ListCounts, ListGroupRow, ListRow,
-		ListsHeader, ListsPayload, RetainedReport, RetainedRow, SkipCounts, StorageRow, TypeRow,
-		Unattributed, VarRow, VarsHeader, VarsPayload, site_tag,
+		AppearanceBreakdown, BaseSizeRow, BaseSizesPayload, CensusHeader, CensusPayload,
+		CensusWithoutOwnersPayload, CompatPayload, CompatRow, DiffPayload, DiffRow, Footer,
+		ListCounts, ListGroupRow, ListRow, ListsHeader, ListsPayload, RetainedReport, RetainedRow,
+		SkipCounts, StorageRow, TypeRow, Unattributed, VarRow, VarsHeader, VarsPayload, site_tag,
 	},
 };
 use crate::{
@@ -121,24 +121,28 @@ fn diff_row(delta: &crate::snapshot::TypeDelta, resolver: &impl Resolver) -> Dif
 pub fn storage_rows(census: &Census, sizing: Sizing) -> Vec<StorageRow> {
 	let mut rows = vec![StorageRow {
 		label: "table_pointer_arrays",
+		appearance: None,
 		bytes: census.table_overhead_bytes,
 		count: 0,
 		walked: true,
 	}];
 	rows.push(StorageRow {
 		label: "alist_records",
+		appearance: None,
 		bytes: census.alist_record_bytes(),
 		count: census.table(HolderKind::Alist).live_objects as u64,
 		walked: census.alists_walked,
 	});
 	rows.push(StorageRow {
 		label: "alist_trees",
+		appearance: None,
 		bytes: census.alist_tree_bytes(sizing),
 		count: census.alist_assoc_nodes,
 		walked: census.alists_walked,
 	});
 	rows.push(StorageRow {
 		label: "turf_var_nodes",
+		appearance: None,
 		bytes: census.turf_node_bytes,
 		count: census.table(HolderKind::Turf).live_objects as u64,
 		walked: census.turfs_walked,
@@ -146,12 +150,14 @@ pub fn storage_rows(census: &Census, sizing: Sizing) -> Vec<StorageRow> {
 	rows.push(match &census.strings {
 		Some(stats) => StorageRow {
 			label: "string_table",
+			appearance: None,
 			bytes: bytes::string_table_bytes(stats.live as u64, stats.char_bytes),
 			count: stats.live as u64,
 			walked: true,
 		},
 		None => StorageRow {
 			label: "string_table",
+			appearance: None,
 			bytes: 0,
 			count: 0,
 			walked: false,
@@ -159,9 +165,21 @@ pub fn storage_rows(census: &Census, sizing: Sizing) -> Vec<StorageRow> {
 	});
 	rows.push(StorageRow {
 		label: "suspended_proc_frames",
+		appearance: None,
 		bytes: census.proc_frame_bytes,
 		count: census.proc_frames,
 		walked: census.suspended_walked,
+	});
+	rows.push(StorageRow {
+		label: "appearances",
+		bytes: census.appearances.map_or(0, |stats| stats.total_bytes()),
+		count: census.appearances.map_or(0, |stats| stats.live),
+		walked: census.appearances.is_some(),
+		appearance: census.appearances.map(|stats| AppearanceBreakdown {
+			live_bytes: stats.live_bytes,
+			unused_bytes: stats.unused_bytes,
+			id_table_bytes: stats.id_table_bytes,
+		}),
 	});
 	rows
 }
@@ -183,15 +201,13 @@ pub fn base_sizes_payload(build: u32) -> BaseSizesPayload {
 }
 
 #[must_use]
-pub fn footer(census: &Census, sizing: Sizing) -> Footer {
+pub fn footer(census: &Census, sizing: Sizing, resolver: &impl Resolver) -> Footer {
 	// Every kind that ever reaches `visit_instance` now has a traced base size
 	// (area and client were the last two, 2026-08-02), so this is a guard
 	// against the next one that does not rather than something that fires
 	// today - same reasoning as `report::format_type_breakdown`'s `not costed`
-	// fallback, which this mirrors. Gated on `bytes_available`: off Windows
-	// every kind has `self_bytes == 0` for a totally different reason (nothing
-	// is costed at all, already said by that flag), not because any one kind
-	// is missing a formula.
+	// fallback, which this mirrors. Only meaningful on platforms with byte
+	// formulas.
 	let uncosted_instances = if census.bytes_available {
 		census
 			.by_kind
@@ -212,6 +228,7 @@ pub fn footer(census: &Census, sizing: Sizing) -> Footer {
 		turfs_walked: census.turfs_walked,
 		alists_walked: census.alists_walked,
 		storage: storage_rows(census, sizing),
+		appearance_details: crate::appearances::report::summary(census, resolver),
 	}
 }
 
@@ -391,7 +408,7 @@ pub fn census_header(
 		lists: lists_header(census, paths, retained, sizing),
 		vars: vars_header(census),
 		retained: retained_report(retained, resolver, limits.retained),
-		footer: footer(census, sizing),
+		footer: footer(census, sizing, resolver),
 	}
 }
 
@@ -535,7 +552,7 @@ pub fn census_payload_without_owners(
 		types_total: census.by_type.len(),
 		list_counts: list_counts(census, sizing),
 		var_totals: vars_header(census),
-		footer: footer(census, sizing),
+		footer: footer(census, sizing, resolver),
 		types,
 		types_truncated,
 		vars,
@@ -553,6 +570,8 @@ pub fn diff_payload(diff: Option<&Diff>, resolver: &impl Resolver, limit: usize)
 			no_baseline: true,
 			list_count_change: 0,
 			list_bytes_change: 0,
+			appearance_count_change: None,
+			appearance_bytes_change: None,
 			types_total: 0,
 			types: Vec::new(),
 			types_truncated: false,
@@ -562,6 +581,8 @@ pub fn diff_payload(diff: Option<&Diff>, resolver: &impl Resolver, limit: usize)
 		no_baseline: false,
 		list_count_change: diff.list_count_change,
 		list_bytes_change: diff.list_bytes_change,
+		appearance_count_change: diff.appearances.map(|change| change.count.to_string()),
+		appearance_bytes_change: diff.appearances.map(|change| change.bytes.to_string()),
 		types_total: diff.types.len(),
 		types: diff
 			.types
@@ -627,8 +648,7 @@ pub fn dump_lists<W: Write>(
 	Ok(list_rows)
 }
 
-/// The whole census, streamed: header line, then every typepath, list and var
-/// row tagged with its `row` key.
+/// The header followed by every typepath, list, var and appearance group.
 pub fn dump_census<W: Write>(
 	out: &mut W,
 	census: &Census,
@@ -653,6 +673,7 @@ pub fn dump_census<W: Write>(
 	for (id, count) in report::sorted_vars(census) {
 		dump.row("var", &var_row(id, count, resolver))?;
 	}
+	crate::appearances::report::dump(&mut dump, census, resolver)?;
 	Ok(dump.rows())
 }
 
@@ -729,6 +750,10 @@ mod tests {
 
 		let strings_row = rows.iter().find(|r| r.label == "string_table").unwrap();
 		assert!(!strings_row.walked);
+
+		let appearances = rows.iter().find(|r| r.label == "appearances").unwrap();
+		assert!(!appearances.walked);
+		assert!(appearances.appearance.is_none());
 
 		let procs = rows
 			.iter()
@@ -1755,6 +1780,7 @@ mod tests {
 			.collect(),
 			list_count: 100,
 			list_bytes: 5_000,
+			appearances: None,
 		};
 		let after = Snapshot {
 			by_type: [(1, TypeTotals {
@@ -1765,6 +1791,7 @@ mod tests {
 			.collect(),
 			list_count: 250,
 			list_bytes: 4_000,
+			appearances: None,
 		};
 		let diff = crate::snapshot::diff(&before, &after);
 		let parsed = decode(&json::ok(

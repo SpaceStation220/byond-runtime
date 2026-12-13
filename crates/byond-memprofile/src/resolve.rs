@@ -36,6 +36,11 @@ use crate::census::{TYPE_ID_CLIENT, TYPE_ID_NONE, TYPE_ID_TURF};
 /// writing a placeholder onto the same buffer, so a partial write would leave
 /// half a name in front of it.
 pub trait Resolver {
+	/// Compiled icons have filenames. Runtime icons can have only an id.
+	fn icon(&self, _id: u32) -> Option<String> {
+		None
+	}
+
 	/// Append the interned string for `id`. `false` means no such string, and
 	/// nothing was written.
 	fn string_into(&self, id: u32, out: &mut String) -> bool;
@@ -69,6 +74,11 @@ pub trait Resolver {
 pub struct Live;
 
 impl Resolver for Live {
+	fn icon(&self, id: u32) -> Option<String> {
+		// SAFETY: The live resolver runs synchronously inside a DM export.
+		unsafe { crate::appearances::icon_name(id) }
+	}
+
 	fn string_into(&self, id: u32, out: &mut String) -> bool {
 		// SAFETY: every export that builds one of these is called from DM, so
 		// BYOND is quiescent and is not reallocating the string table.

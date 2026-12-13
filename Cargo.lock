@@ -63,6 +63,7 @@ dependencies = [
 name = "byond-memprofile"
 version = "0.1.0"
 dependencies = [
+ "byond-catalog",
  "byond-heap",
  "byond-scan 0.2.0",
  "parking_lot",

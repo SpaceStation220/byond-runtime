@@ -103,6 +103,13 @@ pub fn base_sizes(build: u32) -> Vec<BaseSize> {
 			note: Some("per live entry, plus its text; a dead slot is null and costs nothing"),
 		},
 		BaseSize {
+			label: "appearance",
+			bytes: bytes::APPEARANCE_BASE,
+			note: Some(
+				"one pool slot, with the id table charged separately in the appearance total",
+			),
+		},
+		BaseSize {
 			label: "suspended frame",
 			bytes: bytes::SUSPENDED_FRAME_BASE,
 			note: Some(

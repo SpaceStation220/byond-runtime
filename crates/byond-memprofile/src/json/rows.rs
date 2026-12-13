@@ -227,8 +227,7 @@ pub struct Footer {
 	/// area and client got theirs on 2026-08-02.
 	#[serde(serialize_with = "exact::serialize_u64")]
 	pub uncosted_instances: u64,
-	/// False off Windows, where no byte formula is verified. Every `*_bytes`
-	/// key in the report is `"0"` when this is false.
+	/// Whether byte formulas are available on this platform.
 	pub bytes_available: bool,
 	pub image_base_verified: bool,
 	pub turfs_walked: bool,
@@ -236,6 +235,8 @@ pub struct Footer {
 	/// Table pointer arrays plus every conditionally-walked storage class -
 	/// see [`crate::report::format_storage`] for the text equivalent.
 	pub storage: Vec<StorageRow>,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	pub appearance_details: Option<crate::appearances::report::Summary>,
 }
 
 /// One row of the `storage` array - see [`Footer::storage`].
@@ -252,6 +253,19 @@ pub struct StorageRow {
 	/// and `count` are both `0` either way, so this is what tells "walked and
 	/// found nothing" apart from "never walked".
 	pub walked: bool,
+	/// Only the appearance row splits its total into these three parts.
+	#[serde(flatten)]
+	pub appearance: Option<AppearanceBreakdown>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct AppearanceBreakdown {
+	#[serde(serialize_with = "exact::serialize_u64")]
+	pub live_bytes: u64,
+	#[serde(serialize_with = "exact::serialize_u64")]
+	pub unused_bytes: u64,
+	#[serde(serialize_with = "exact::serialize_u64")]
+	pub id_table_bytes: u64,
 }
 
 /// One entry of the base-size legend - see [`crate::legend`].
@@ -563,6 +577,10 @@ pub struct DiffPayload {
 	pub list_count_change: i64,
 	#[serde(serialize_with = "exact::serialize_i64")]
 	pub list_bytes_change: i64,
+	/// Both null when either census could not read the pool or there is no
+	/// baseline.
+	pub appearance_count_change: Option<String>,
+	pub appearance_bytes_change: Option<String>,
 	#[serde(serialize_with = "exact::serialize_usize")]
 	pub types_total: usize,
 	pub types: Vec<DiffRow>,
