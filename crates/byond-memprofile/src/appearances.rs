@@ -85,11 +85,16 @@ pub(crate) unsafe fn icon_name(id: u32) -> Option<String> {
 	};
 	let mut buf = [0u8; 1024];
 	let mut len = buf.len() as u32;
-	// SAFETY: The id came from a live appearance. The length includes the NUL.
-	if !unsafe { convert(&icon, buf.as_mut_ptr().cast(), &mut len) } || len <= 1 {
+	// Ignore the result and length: Linux 516.1687 takes the length from the
+	// previous format_text call, so it can be too long or even fail the call.
+	// Either way the name itself lands in buf with its NUL.
+	// SAFETY: The id came from a live appearance. buf is len bytes.
+	unsafe { convert(&icon, buf.as_mut_ptr().cast(), &mut len) };
+	let end = buf.iter().position(|&b| b == 0)?;
+	if end == 0 {
 		return None;
 	}
-	Some(String::from_utf8_lossy(&buf[..len as usize - 1]).into_owned())
+	Some(String::from_utf8_lossy(&buf[..end]).into_owned())
 }
 
 #[derive(Debug, Clone, Copy, Default)]
