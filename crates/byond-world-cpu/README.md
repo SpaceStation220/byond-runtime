@@ -4,7 +4,7 @@ Makes DM's `world.cpu` and `world.map_cpu` return the newest per-tick sample ins
 average of the last 16 ticks. These are the numbers [auxcpu](https://github.com/spacestation13/auxcpu)
 reads, but you read them from the built-in vars, with no library call.
 
-BYOND 516.1659 to 516.1689, 32-bit Linux only.
+BYOND 516.1659 to 516.1690, 32-bit Linux only.
 
 ## Using it
 

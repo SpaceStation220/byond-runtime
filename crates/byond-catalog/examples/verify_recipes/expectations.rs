@@ -18,6 +18,7 @@ const WIN_GLOBAL_VALUES_RVAS: &[(u32, usize)] = &[
 	(1687, 0x430C9C),
 	(1688, 0x430C9C),
 	(1689, 0x431C9C),
+	(1690, 0x431CDC),
 ];
 const WIN_TURF_VAR_TABLE_RVAS: &[(u32, usize)] = &[
 	(1659, 0x427C04),
@@ -32,6 +33,7 @@ const WIN_TURF_VAR_TABLE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x430E54),
 	(1688, 0x430E54),
 	(1689, 0x431E54),
+	(1690, 0x431E94),
 ];
 
 const WIN_DATUM_TABLE_RVAS: &[(u32, usize)] = &[
@@ -46,6 +48,7 @@ const WIN_DATUM_TABLE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x430BB0),
 	(1688, 0x430BB0),
 	(1689, 0x431BB0),
+	(1690, 0x431BF0),
 ];
 /// Also RECORDER_CATALOG's `send_maps_altsig`, which finds it through its
 /// caller.
@@ -62,6 +65,7 @@ const WIN_SEND_MAPS_RVAS: &[(u32, usize)] = &[
 	(1687, 0x1DB7B0),
 	(1688, 0x1DB7B0),
 	(1689, 0x1DBA90),
+	(1690, 0x1DC120),
 ];
 const LIN_WORLD_CPU_VALUE_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7CECCC),
@@ -76,6 +80,7 @@ const LIN_WORLD_CPU_VALUE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7FAD0C),
 	(1688, 0x7FAD0C),
 	(1689, 0x7FAD0C),
+	(1690, 0x7FCD0C),
 ];
 const LIN_WORLD_MAP_CPU_VALUE_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7CECC8),
@@ -90,6 +95,7 @@ const LIN_WORLD_MAP_CPU_VALUE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7FAD08),
 	(1688, 0x7FAD08),
 	(1689, 0x7FAD08),
+	(1690, 0x7FCD08),
 ];
 const LIN_PRESEND_CPU_AVERAGE_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7CED68),
@@ -104,6 +110,7 @@ const LIN_PRESEND_CPU_AVERAGE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7FADA8),
 	(1688, 0x7FADA8),
 	(1689, 0x7FADA8),
+	(1690, 0x7FCDA8),
 ];
 const LIN_SEND_MAPS_RVAS: &[(u32, usize)] = &[
 	(1659, 0x347690),
@@ -118,6 +125,7 @@ const LIN_SEND_MAPS_RVAS: &[(u32, usize)] = &[
 	(1687, 0x3537B0),
 	(1688, 0x3537A0),
 	(1689, 0x354190),
+	(1690, 0x355DF0),
 ];
 const WIN_ATOM_A_TABLE_RVAS: &[(u32, usize)] = &[
 	(1669, 0x42DAE8),
@@ -131,6 +139,7 @@ const WIN_ATOM_A_TABLE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x430BA0),
 	(1688, 0x430BA0),
 	(1689, 0x431BA0),
+	(1690, 0x431BE0),
 ];
 const WIN_ATOM_B_TABLE_RVAS: &[(u32, usize)] = &[
 	(1669, 0x42DAE0),
@@ -144,6 +153,7 @@ const WIN_ATOM_B_TABLE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x430B98),
 	(1688, 0x430B98),
 	(1689, 0x431B98),
+	(1690, 0x431BD8),
 ];
 const WIN_AREA_TABLE_RVAS: &[(u32, usize)] = &[
 	(1669, 0x42DAF0),
@@ -157,6 +167,7 @@ const WIN_AREA_TABLE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x430BA8),
 	(1688, 0x430BA8),
 	(1689, 0x431BA8),
+	(1690, 0x431BE8),
 ];
 const WIN_IMAGE_TABLE_RVAS: &[(u32, usize)] = &[
 	(1669, 0x42DAAC),
@@ -170,6 +181,7 @@ const WIN_IMAGE_TABLE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x430B64),
 	(1688, 0x430B64),
 	(1689, 0x431B64),
+	(1690, 0x431BA4),
 ];
 // `world.maxx * maxy * maxz`, the turf arm's whole bound. Shared by the primary
 // (the helper that reads it) and the altsig (the world loader that writes it),
@@ -189,6 +201,7 @@ const WIN_MAP_CELL_COUNT_RVAS: &[(u32, usize)] = &[
 	(1687, 0x430B80),
 	(1688, 0x430B80),
 	(1689, 0x431B80),
+	(1690, 0x431BC0),
 ];
 // 1686 moves this table 0x10 down while every neighbor stays put, so it
 // stopped sitting a fixed distance from obj_type_table and now has to be
@@ -206,6 +219,7 @@ const WIN_LIST_TABLE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x430CB4),
 	(1688, 0x430CB4),
 	(1689, 0x431CB4),
+	(1690, 0x431CF0),
 ];
 const WIN_OBJ_TYPE_TABLE_RVAS: &[(u32, usize)] = &[
 	(1659, 0x42798C),
@@ -221,6 +235,7 @@ const WIN_OBJ_TYPE_TABLE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x430BC8),
 	(1688, 0x430BC8),
 	(1689, 0x431BC8),
+	(1690, 0x431C08),
 ];
 const WIN_VARIABLE_NAMES_RVAS: &[(u32, usize)] = &[
 	(1659, 0x427A64),
@@ -235,6 +250,7 @@ const WIN_VARIABLE_NAMES_RVAS: &[(u32, usize)] = &[
 	(1687, 0x430CA0),
 	(1688, 0x430CA0),
 	(1689, 0x431CA0),
+	(1690, 0x431CE0),
 ];
 const WIN_GLOBAL_VALUES_LEN_RVAS: &[(u32, usize)] = &[
 	(1659, 0x427A68),
@@ -249,6 +265,7 @@ const WIN_GLOBAL_VALUES_LEN_RVAS: &[(u32, usize)] = &[
 	(1687, 0x430CA4),
 	(1688, 0x430CA4),
 	(1689, 0x431CA4),
+	(1690, 0x431CE4),
 ];
 const WIN_SUSPENDED_FRONT_RVAS: &[(u32, usize)] = &[
 	(1659, 0x4246C8),
@@ -263,6 +280,7 @@ const WIN_SUSPENDED_FRONT_RVAS: &[(u32, usize)] = &[
 	(1687, 0x42D918),
 	(1688, 0x42D918),
 	(1689, 0x42E918),
+	(1690, 0x42E958),
 ];
 const WIN_SUSPENDED_BACK_RVAS: &[(u32, usize)] = &[
 	(1659, 0x4246CC),
@@ -277,6 +295,7 @@ const WIN_SUSPENDED_BACK_RVAS: &[(u32, usize)] = &[
 	(1687, 0x42D91C),
 	(1688, 0x42D91C),
 	(1689, 0x42E91C),
+	(1690, 0x42E95C),
 ];
 const WIN_SUSPENDED_BUFFER_RVAS: &[(u32, usize)] = &[
 	(1659, 0x4251C0),
@@ -291,6 +310,7 @@ const WIN_SUSPENDED_BUFFER_RVAS: &[(u32, usize)] = &[
 	(1687, 0x42E410),
 	(1688, 0x42E410),
 	(1689, 0x42F410),
+	(1690, 0x42F450),
 ];
 const WIN_ALIST_PTR_RVAS: &[(u32, usize)] = &[
 	(1659, 0x427A80),
@@ -305,6 +325,7 @@ const WIN_ALIST_PTR_RVAS: &[(u32, usize)] = &[
 	(1687, 0x430CD0),
 	(1688, 0x430CD0),
 	(1689, 0x431CCC),
+	(1690, 0x431CFC),
 ];
 const WIN_ALIST_COUNT_RVAS: &[(u32, usize)] = &[
 	(1659, 0x427A84),
@@ -319,6 +340,7 @@ const WIN_ALIST_COUNT_RVAS: &[(u32, usize)] = &[
 	(1687, 0x430CD4),
 	(1688, 0x430CD4),
 	(1689, 0x431CD4),
+	(1690, 0x431D00),
 ];
 // IDA on 1669 and 1687 agrees; every other build rests on the two masks
 // agreeing with each other.
@@ -335,6 +357,7 @@ const WIN_CLIENT_WAIT_TABLE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x42E3CC),
 	(1688, 0x42E3CC),
 	(1689, 0x42F3CC),
+	(1690, 0x42F40C),
 ];
 const WIN_CLIENT_WAIT_COUNT_RVAS: &[(u32, usize)] = &[
 	(1659, 0x425180),
@@ -349,6 +372,7 @@ const WIN_CLIENT_WAIT_COUNT_RVAS: &[(u32, usize)] = &[
 	(1687, 0x42E3D0),
 	(1688, 0x42E3D0),
 	(1689, 0x42F3D0),
+	(1690, 0x42F410),
 ];
 const WIN_BYOND_PROCDEFS_RVAS: &[(u32, usize)] = &[
 	(1659, 0x4279D4),
@@ -364,6 +388,7 @@ const WIN_BYOND_PROCDEFS_RVAS: &[(u32, usize)] = &[
 	(1687, 0x430C10),
 	(1688, 0x430C10),
 	(1689, 0x431C10),
+	(1690, 0x431C50),
 ];
 const WIN_BYOND_STRINGS_RVAS: &[(u32, usize)] = &[
 	(1659, 0x4279B4),
@@ -379,6 +404,7 @@ const WIN_BYOND_STRINGS_RVAS: &[(u32, usize)] = &[
 	(1687, 0x430BF0),
 	(1688, 0x430BF0),
 	(1689, 0x431BF0),
+	(1690, 0x431C30),
 ];
 const WIN_CLIENT_TABLE_RVAS: &[(u32, usize)] = &[
 	(1659, 0x426274),
@@ -394,6 +420,7 @@ const WIN_CLIENT_TABLE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x42F4C4),
 	(1688, 0x42F4C4),
 	(1689, 0x4304C4),
+	(1690, 0x430504),
 ];
 // Every row is WIN_CURRENT_EXECUTION_CONTEXT_RVAS + 4, on all nine builds. The
 // two are found by unrelated masks in unrelated functions, so that agreement is
@@ -410,6 +437,7 @@ const WIN_PENDING_NESTED_RVAS: &[(u32, usize)] = &[
 	(1687, 0x42E3A8),
 	(1688, 0x42E3A8),
 	(1689, 0x42F3A8),
+	(1690, 0x42F3E8),
 ];
 const WIN_LOOP_CHECKS_RVAS: &[(u32, usize)] = &[
 	(1669, 0x40BD6C),
@@ -423,6 +451,7 @@ const WIN_LOOP_CHECKS_RVAS: &[(u32, usize)] = &[
 	(1687, 0x40ED6C),
 	(1688, 0x40ED6C),
 	(1689, 0x40FD6C),
+	(1690, 0x40FD74),
 ];
 const WIN_CELL_HASH_MASK_RVAS: &[(u32, usize)] = &[
 	(1659, 0x428C18),
@@ -437,6 +466,7 @@ const WIN_CELL_HASH_MASK_RVAS: &[(u32, usize)] = &[
 	(1687, 0x431E68),
 	(1688, 0x431E68),
 	(1689, 0x432E68),
+	(1690, 0x432EA8),
 ];
 
 const WIN_CLIENT_SLOT_A_OFFSET_VALUES: &[(u32, usize)] = &[
@@ -451,6 +481,7 @@ const WIN_CLIENT_SLOT_A_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1687, 0x84),
 	(1688, 0x84),
 	(1689, 0x84),
+	(1690, 0x84),
 ];
 const WIN_CLIENT_SLOT_B_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1669, 0x8C),
@@ -464,6 +495,7 @@ const WIN_CLIENT_SLOT_B_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1687, 0x94),
 	(1688, 0x94),
 	(1689, 0x94),
+	(1690, 0x94),
 ];
 const WIN_CLIENT_WORLD_SLOT_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1669, 0x3CC),
@@ -477,6 +509,7 @@ const WIN_CLIENT_WORLD_SLOT_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1687, 0x3D4),
 	(1688, 0x3D4),
 	(1689, 0x3D4),
+	(1690, 0x3D4),
 ];
 const WIN_CLIENT_VARBLOCK_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1669, 0xBC),
@@ -490,6 +523,7 @@ const WIN_CLIENT_VARBLOCK_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1687, 0xC4),
 	(1688, 0xC4),
 	(1689, 0xC4),
+	(1690, 0xC4),
 ];
 const WIN_CLIENT_MOB_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1669, 0x7C),
@@ -503,6 +537,7 @@ const WIN_CLIENT_MOB_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1687, 0x7C),
 	(1688, 0x7C),
 	(1689, 0x7C),
+	(1690, 0x7C),
 ];
 const WIN_INC_REF_COUNT_RVAS: &[(u32, usize)] = &[
 	(1659, 0x220C30),
@@ -517,6 +552,7 @@ const WIN_INC_REF_COUNT_RVAS: &[(u32, usize)] = &[
 	(1687, 0x2250C0),
 	(1688, 0x2250C0),
 	(1689, 0x225410),
+	(1690, 0x225B30),
 ];
 const WIN_DEC_REF_COUNT_RVAS: &[(u32, usize)] = &[
 	(1659, 0x220380),
@@ -531,6 +567,7 @@ const WIN_DEC_REF_COUNT_RVAS: &[(u32, usize)] = &[
 	(1687, 0x224810),
 	(1688, 0x224810),
 	(1689, 0x224B60),
+	(1690, 0x225220),
 ];
 const WIN_GET_MISC_BY_ID_RVAS: &[(u32, usize)] = &[
 	(1659, 0x1FE900),
@@ -545,6 +582,7 @@ const WIN_GET_MISC_BY_ID_RVAS: &[(u32, usize)] = &[
 	(1687, 0x202E80),
 	(1688, 0x202E80),
 	(1689, 0x203160),
+	(1690, 0x2038B0),
 ];
 const WIN_RUNTIME_ERROR_RVAS: &[(u32, usize)] = &[
 	(1659, 0x131EF0),
@@ -559,6 +597,7 @@ const WIN_RUNTIME_ERROR_RVAS: &[(u32, usize)] = &[
 	(1687, 0x134D90),
 	(1688, 0x134DC0),
 	(1689, 0x135080),
+	(1690, 0x135600),
 ];
 pub const EXPECT_WINDOWS: &[Expect] = &[
 	Expect {
@@ -578,6 +617,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x1563F0),
 			(1688, 0x156410),
 			(1689, 0x1565F0),
+			(1690, 0x156A80),
 		],
 	},
 	Expect {
@@ -596,22 +636,38 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x171630),
 			(1688, 0x171640),
 			(1689, 0x171A10),
+			(1690, 0x172000),
 		],
 	},
 	Expect {
 		name: "erase_image_ref",
 		kind: ExpectKind::Rva,
-		expected: &[(1687, 0x1F9950), (1688, 0x1F9950), (1689, 0x1F9C20)],
+		expected: &[
+			(1687, 0x1F9950),
+			(1688, 0x1F9950),
+			(1689, 0x1F9C20),
+			(1690, 0x1FA310),
+		],
 	},
 	Expect {
 		name: "image_delete",
 		kind: ExpectKind::Rva,
-		expected: &[(1687, 0x1F7F10), (1688, 0x1F7F10), (1689, 0x1F81E0)],
+		expected: &[
+			(1687, 0x1F7F10),
+			(1688, 0x1F7F10),
+			(1689, 0x1F81E0),
+			(1690, 0x1F8940),
+		],
 	},
 	Expect {
 		name: "cell_tracking_node_lookup",
 		kind: ExpectKind::Rva,
-		expected: &[(1687, 0x204120), (1688, 0x204120), (1689, 0x204440)],
+		expected: &[
+			(1687, 0x204120),
+			(1688, 0x204120),
+			(1689, 0x204440),
+			(1690, 0x204B90),
+		],
 	},
 	Expect {
 		name: "client_table_ptr",
@@ -756,6 +812,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x431E64),
 			(1688, 0x431E64),
 			(1689, 0x432E64),
+			(1690, 0x432EA4),
 		],
 	},
 	Expect {
@@ -797,6 +854,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x229950),
 			(1688, 0x229950),
 			(1689, 0x229CA0),
+			(1690, 0x22A3C0),
 		],
 	},
 	Expect {
@@ -820,6 +878,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x13E720),
 			(1688, 0x13E750),
 			(1689, 0x13E9F0),
+			(1690, 0x13EF70),
 		],
 	},
 	Expect {
@@ -849,6 +908,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x137B80),
 			(1688, 0x137BB0),
 			(1689, 0x137E70),
+			(1690, 0x1383F0),
 		],
 	},
 	// 1687 read in IDA; pinned by the call edge from call_datum_proc_by_name.
@@ -867,6 +927,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x160BB0),
 			(1688, 0x160BD0),
 			(1689, 0x160DB0),
+			(1690, 0x161260),
 		],
 	},
 	// 1687 read in IDA; the rest are pinned by the exec_proc call edge.
@@ -885,6 +946,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x211600),
 			(1688, 0x211600),
 			(1689, 0x211920),
+			(1690, 0x212060),
 		],
 	},
 	Expect {
@@ -902,6 +964,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x17C170),
 			(1688, 0x17C170),
 			(1689, 0x17C550),
+			(1690, 0x17CB20),
 		],
 	},
 	Expect {
@@ -919,6 +982,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x1680B0),
 			(1688, 0x1680D0),
 			(1689, 0x168390),
+			(1690, 0x168860),
 		],
 	},
 	// This is the data address read by the masked instruction, not a function.
@@ -951,6 +1015,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x1553C0),
 			(1688, 0x1553F0),
 			(1689, 0x1555D0),
+			(1690, 0x155A60),
 		],
 	},
 	// The 1669 and 1687 rows match byond-re's function table. Every
@@ -971,6 +1036,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x1555E0),
 			(1688, 0x155610),
 			(1689, 0x1557F0),
+			(1690, 0x155C80),
 		],
 	},
 	// A data address. Every row is WIN_PENDING_NESTED_RVAS + 0xB4, found by an
@@ -992,6 +1058,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x42E45C),
 			(1688, 0x42E45C),
 			(1689, 0x42F45C),
+			(1690, 0x42F49C),
 		],
 	},
 	// The 1687 rows of the two below match IDA's read of the `Spawn` handler.
@@ -1010,6 +1077,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x430C68),
 			(1688, 0x430C68),
 			(1689, 0x431C68),
+			(1690, 0x431CA8),
 		],
 	},
 	Expect {
@@ -1027,6 +1095,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x42D970),
 			(1688, 0x42D970),
 			(1689, 0x42E970),
+			(1690, 0x42E9B0),
 		],
 	},
 	// The 1669 and 1687 rows match the addresses byond-re's symbol tables
@@ -1046,6 +1115,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x11F580),
 			(1688, 0x11F5B0),
 			(1689, 0x11F7D0),
+			(1690, 0x11FDB0),
 		],
 	},
 	// A data address. The 1669 row matches the address byond-re's symbol tables
@@ -1065,6 +1135,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x42D93A),
 			(1688, 0x42D93A),
 			(1689, 0x42E93A),
+			(1690, 0x42E97A),
 		],
 	},
 	// A data address. The 1669 row matches the address byond-re's symbol tables
@@ -1085,6 +1156,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x40E3C4),
 			(1688, 0x40E3C4),
 			(1689, 0x40F3C4),
+			(1690, 0x40F3CC),
 		],
 	},
 	// The 1669 call targets were decoded independently from the handler blocks.
@@ -1105,6 +1177,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x10D860),
 			(1688, 0x10D890),
 			(1689, 0x10DAB0),
+			(1690, 0x10E080),
 		],
 	},
 	Expect {
@@ -1123,6 +1196,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x10D7F0),
 			(1688, 0x10D820),
 			(1689, 0x10DA40),
+			(1690, 0x10E010),
 		],
 	},
 	Expect {
@@ -1141,6 +1215,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x10D6A0),
 			(1688, 0x10D6D0),
 			(1689, 0x10D8F0),
+			(1690, 0x10DEC0),
 		],
 	},
 	Expect {
@@ -1159,6 +1234,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x12DE40),
 			(1688, 0x12DE60),
 			(1689, 0x12E090),
+			(1690, 0x12E610),
 		],
 	},
 	Expect {
@@ -1177,6 +1253,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x12E0C0),
 			(1688, 0x12E0F0),
 			(1689, 0x12E320),
+			(1690, 0x12E8A0),
 		],
 	},
 	Expect {
@@ -1195,6 +1272,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x12D940),
 			(1688, 0x12D940),
 			(1689, 0x12DB60),
+			(1690, 0x12E0F0),
 		],
 	},
 	Expect {
@@ -1213,6 +1291,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x12DBC0),
 			(1688, 0x12DBD0),
 			(1689, 0x12DE00),
+			(1690, 0x12E380),
 		],
 	},
 	// The 1669 entries were pinned before these entry masks existed. The paired
@@ -1233,6 +1312,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x179820),
 			(1688, 0x179820),
 			(1689, 0x179C00),
+			(1690, 0x17A1E0),
 		],
 	},
 	Expect {
@@ -1251,6 +1331,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x17ABC0),
 			(1688, 0x17ABC0),
 			(1689, 0x17AFA0),
+			(1690, 0x17B580),
 		],
 	},
 	Expect {
@@ -1269,6 +1350,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x17B150),
 			(1688, 0x17B150),
 			(1689, 0x17B530),
+			(1690, 0x17BB10),
 		],
 	},
 	Expect {
@@ -1287,6 +1369,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x17AF30),
 			(1688, 0x17AF30),
 			(1689, 0x17B310),
+			(1690, 0x17B8F0),
 		],
 	},
 	Expect {
@@ -1305,6 +1388,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x17E230),
 			(1688, 0x17E230),
 			(1689, 0x17E610),
+			(1690, 0x17EBC0),
 		],
 	},
 	Expect {
@@ -1323,6 +1407,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x17E100),
 			(1688, 0x17E100),
 			(1689, 0x17E4E0),
+			(1690, 0x17EA90),
 		],
 	},
 	Expect {
@@ -1341,6 +1426,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x17F5F0),
 			(1688, 0x17F5F0),
 			(1689, 0x17F9D0),
+			(1690, 0x17FF80),
 		],
 	},
 	Expect {
@@ -1359,6 +1445,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x17F520),
 			(1688, 0x17F520),
 			(1689, 0x17F900),
+			(1690, 0x17FEB0),
 		],
 	},
 	// The four list-method rows below are pinned in IDA on 1687.
@@ -1378,6 +1465,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x17CE50),
 			(1688, 0x17CE50),
 			(1689, 0x17D230),
+			(1690, 0x17D7E0),
 		],
 	},
 	Expect {
@@ -1396,6 +1484,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x17DC70),
 			(1688, 0x17DC70),
 			(1689, 0x17E050),
+			(1690, 0x17E600),
 		],
 	},
 	Expect {
@@ -1414,6 +1503,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x17E710),
 			(1688, 0x17E710),
 			(1689, 0x17EAF0),
+			(1690, 0x17F0A0),
 		],
 	},
 	Expect {
@@ -1432,6 +1522,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x165450),
 			(1688, 0x165470),
 			(1689, 0x165650),
+			(1690, 0x165B00),
 		],
 	},
 	// The 1669 address is independently pinned in IDA.
@@ -1451,6 +1542,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x1799C0),
 			(1688, 0x1799C0),
 			(1689, 0x179DA0),
+			(1690, 0x17A380),
 		],
 	},
 	// The 1687 address is independently pinned in IDA; the mask lands on it
@@ -1471,6 +1563,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x165250),
 			(1688, 0x165270),
 			(1689, 0x165450),
+			(1690, 0x165900),
 		],
 	},
 	// The 1687 address is independently pinned in IDA, and every row sits 0x220
@@ -1491,6 +1584,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x165030),
 			(1688, 0x165050),
 			(1689, 0x165230),
+			(1690, 0x1656E0),
 		],
 	},
 	// Verify-only, and deliberately NOT sharing `WIN_LIST_TABLE_RVAS`. The
@@ -1514,6 +1608,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x430CBC),
 			(1688, 0x430CBC),
 			(1689, 0x431CB8),
+			(1690, 0x431CF4),
 		],
 	},
 	// Cross-checks share their primary's expectation const.
@@ -1672,6 +1767,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x226D00),
 			(1688, 0x226D00),
 			(1689, 0x227050),
+			(1690, 0x227770),
 		],
 	},
 	Expect {
@@ -1690,6 +1786,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x226D20),
 			(1688, 0x226D20),
 			(1689, 0x227070),
+			(1690, 0x227790),
 		],
 	},
 	Expect {
@@ -1708,6 +1805,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x1EE960),
 			(1688, 0x1EE960),
 			(1689, 0x1EEC40),
+			(1690, 0x1EF330),
 		],
 	},
 	Expect {
@@ -1726,6 +1824,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x157010),
 			(1688, 0x157030),
 			(1689, 0x157210),
+			(1690, 0x1576B0),
 		],
 	},
 	Expect {
@@ -1744,6 +1843,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x1332A0),
 			(1688, 0x1332D0),
 			(1689, 0x133550),
+			(1690, 0x133AD0),
 		],
 	},
 	Expect {
@@ -1762,6 +1862,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x168B50),
 			(1688, 0x168B70),
 			(1689, 0x168E30),
+			(1690, 0x169300),
 		],
 	},
 	Expect {
@@ -1780,6 +1881,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x15C410),
 			(1688, 0x15C430),
 			(1689, 0x15C610),
+			(1690, 0x15CAB0),
 		],
 	},
 	Expect {
@@ -1798,6 +1900,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x169A50),
 			(1688, 0x169A70),
 			(1689, 0x169D30),
+			(1690, 0x16A200),
 		],
 	},
 	Expect {
@@ -1836,6 +1939,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x15D950),
 			(1688, 0x15D970),
 			(1689, 0x15DB50),
+			(1690, 0x15DFF0),
 		],
 	},
 	Expect {
@@ -1854,6 +1958,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x175950),
 			(1688, 0x175960),
 			(1689, 0x175D40),
+			(1690, 0x176330),
 		],
 	},
 	Expect {
@@ -1872,6 +1977,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x211460),
 			(1688, 0x211460),
 			(1689, 0x211780),
+			(1690, 0x211EC0),
 		],
 	},
 	Expect {
@@ -1890,6 +1996,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x17B3C0),
 			(1688, 0x17B3C0),
 			(1689, 0x17B7A0),
+			(1690, 0x17BD80),
 		],
 	},
 	Expect {
@@ -1908,6 +2015,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x17E3F0),
 			(1688, 0x17E3F0),
 			(1689, 0x17E7D0),
+			(1690, 0x17ED80),
 		],
 	},
 	Expect {
@@ -1926,6 +2034,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x15DCE0),
 			(1688, 0x15DD00),
 			(1689, 0x15DEE0),
+			(1690, 0x15E380),
 		],
 	},
 	Expect {
@@ -1991,6 +2100,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x13EA04),
 			(1688, 0x13EA34),
 			(1689, 0x13ECD4),
+			(1690, 0x13F254),
 		],
 	},
 	// This row is a string literal. Its stable later RVA was checked at
@@ -2011,6 +2121,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x3A8E1C),
 			(1688, 0x3A8E1C),
 			(1689, 0x3A9E1C),
+			(1690, 0x3A9E1C),
 		],
 	},
 	// The four movement helpers behind the GetDist / GetDir / GetStep opcodes.
@@ -2030,6 +2141,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x137850),
 			(1688, 0x137880),
 			(1689, 0x137B40),
+			(1690, 0x1380C0),
 		],
 	},
 	Expect {
@@ -2048,6 +2160,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x18B0F0),
 			(1688, 0x18B0F0),
 			(1689, 0x18B4D0),
+			(1690, 0x18BA90),
 		],
 	},
 	Expect {
@@ -2066,6 +2179,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x200990),
 			(1688, 0x200990),
 			(1689, 0x200C70),
+			(1690, 0x2013C0),
 		],
 	},
 	Expect {
@@ -2084,6 +2198,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x1853F0),
 			(1688, 0x1853F0),
 			(1689, 0x1857D0),
+			(1690, 0x185D90),
 		],
 	},
 	Expect {
@@ -2102,6 +2217,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x22C720),
 			(1688, 0x22C720),
 			(1689, 0x22CA70),
+			(1690, 0x22D190),
 		],
 	},
 	Expect {
@@ -2120,6 +2236,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x22CAB0),
 			(1688, 0x22CAB0),
 			(1689, 0x22CE00),
+			(1690, 0x22D520),
 		],
 	},
 	Expect {
@@ -2137,6 +2254,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x1335E0),
 			(1688, 0x133610),
 			(1689, 0x133890),
+			(1690, 0x133E10),
 		],
 	},
 	Expect {
@@ -2154,6 +2272,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x165E30),
 			(1688, 0x165E50),
 			(1689, 0x166030),
+			(1690, 0x166500),
 		],
 	},
 	Expect {
@@ -2171,6 +2290,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x133A30),
 			(1688, 0x133A60),
 			(1689, 0x133D20),
+			(1690, 0x1342A0),
 		],
 	},
 	Expect {
@@ -2188,6 +2308,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x1FE500),
 			(1688, 0x1FE500),
 			(1689, 0x1FE7D0),
+			(1690, 0x1FEF30),
 		],
 	},
 	Expect {
@@ -2206,6 +2327,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x221FE0),
 			(1688, 0x221FE0),
 			(1689, 0x222330),
+			(1690, 0x2229F0),
 		],
 	},
 	Expect {
@@ -2223,6 +2345,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x1624F0),
 			(1688, 0x162510),
 			(1689, 0x1626F0),
+			(1690, 0x162BA0),
 		],
 	},
 	Expect {
@@ -2240,6 +2363,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x166940),
 			(1688, 0x166960),
 			(1689, 0x166B40),
+			(1690, 0x167010),
 		],
 	},
 	Expect {
@@ -2257,6 +2381,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x172470),
 			(1688, 0x172480),
 			(1689, 0x172850),
+			(1690, 0x172E30),
 		],
 	},
 	Expect {
@@ -2274,6 +2399,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x227FC0),
 			(1688, 0x227FC0),
 			(1689, 0x228310),
+			(1690, 0x228A30),
 		],
 	},
 	Expect {
@@ -2291,6 +2417,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x228590),
 			(1688, 0x228590),
 			(1689, 0x2288E0),
+			(1690, 0x229000),
 		],
 	},
 	Expect {
@@ -2308,6 +2435,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x1634E0),
 			(1688, 0x163500),
 			(1689, 0x1636E0),
+			(1690, 0x163B90),
 		],
 	},
 	Expect {
@@ -2325,6 +2453,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x1634B0),
 			(1688, 0x1634D0),
 			(1689, 0x1636B0),
+			(1690, 0x163B60),
 		],
 	},
 	Expect {
@@ -2342,6 +2471,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x2192D0),
 			(1688, 0x2192D0),
 			(1689, 0x2195E0),
+			(1690, 0x219D30),
 		],
 	},
 	Expect {
@@ -2359,6 +2489,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x42D92C),
 			(1688, 0x42D92C),
 			(1689, 0x42E92C),
+			(1690, 0x42E96C),
 		],
 	},
 	Expect {
@@ -2376,6 +2507,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x1B25F0),
 			(1688, 0x1B25F0),
 			(1689, 0x1B29F0),
+			(1690, 0x1B2FB0),
 		],
 	},
 	Expect {
@@ -2393,6 +2525,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x1FFCC0),
 			(1688, 0x1FFCC0),
 			(1689, 0x1FFFA0),
+			(1690, 0x2006F0),
 		],
 	},
 	Expect {
@@ -2410,6 +2543,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x2298A0),
 			(1688, 0x2298A0),
 			(1689, 0x229BF0),
+			(1690, 0x22A310),
 		],
 	},
 	Expect {
@@ -2427,6 +2561,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x225F50),
 			(1688, 0x225F50),
 			(1689, 0x2262A0),
+			(1690, 0x2269C0),
 		],
 	},
 	Expect {
@@ -2444,6 +2579,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x430B84),
 			(1688, 0x430B84),
 			(1689, 0x431B84),
+			(1690, 0x431BC4),
 		],
 	},
 	Expect {
@@ -2461,6 +2597,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x430B88),
 			(1688, 0x430B88),
 			(1689, 0x431B88),
+			(1690, 0x431BC8),
 		],
 	},
 	Expect {
@@ -2478,6 +2615,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x158990),
 			(1688, 0x1589B0),
 			(1689, 0x158B90),
+			(1690, 0x159030),
 		],
 	},
 	Expect {
@@ -2495,6 +2633,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x158D70),
 			(1688, 0x158D90),
 			(1689, 0x158F70),
+			(1690, 0x159410),
 		],
 	},
 	Expect {
@@ -2512,6 +2651,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x1652F0),
 			(1688, 0x165310),
 			(1689, 0x1654F0),
+			(1690, 0x1659A0),
 		],
 	},
 	Expect {
@@ -2529,6 +2669,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x17A6C0),
 			(1688, 0x17A6C0),
 			(1689, 0x17AAA0),
+			(1690, 0x17B080),
 		],
 	},
 	Expect {
@@ -2546,6 +2687,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x159490),
 			(1688, 0x1594B0),
 			(1689, 0x159690),
+			(1690, 0x159B30),
 		],
 	},
 	Expect {
@@ -2563,6 +2705,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x157D40),
 			(1688, 0x157D60),
 			(1689, 0x157F40),
+			(1690, 0x1583E0),
 		],
 	},
 	Expect {
@@ -2580,6 +2723,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x17A530),
 			(1688, 0x17A530),
 			(1689, 0x17A910),
+			(1690, 0x17AEF0),
 		],
 	},
 	Expect {
@@ -2597,6 +2741,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x430C3C),
 			(1688, 0x430C3C),
 			(1689, 0x431C3C),
+			(1690, 0x431C7C),
 		],
 	},
 	Expect {
@@ -2614,6 +2759,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x430E50),
 			(1688, 0x430E50),
 			(1689, 0x431E50),
+			(1690, 0x431E90),
 		],
 	},
 	Expect {
@@ -2631,6 +2777,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x430BE8),
 			(1688, 0x430BE8),
 			(1689, 0x431BE8),
+			(1690, 0x431C28),
 		],
 	},
 	Expect {
@@ -2648,6 +2795,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x298610),
 			(1688, 0x298610),
 			(1689, 0x298930),
+			(1690, 0x298F70),
 		],
 	},
 	Expect {
@@ -2665,6 +2813,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x298570),
 			(1688, 0x298570),
 			(1689, 0x298890),
+			(1690, 0x298ED0),
 		],
 	},
 	Expect {
@@ -2682,6 +2831,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x2985D0),
 			(1688, 0x2985D0),
 			(1689, 0x2988F0),
+			(1690, 0x298F30),
 		],
 	},
 	Expect {
@@ -2699,6 +2849,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x42D9B8),
 			(1688, 0x42D9B8),
 			(1689, 0x42E9B8),
+			(1690, 0x42E9F8),
 		],
 	},
 	Expect {
@@ -2717,6 +2868,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x185C70),
 			(1688, 0x185C70),
 			(1689, 0x186050),
+			(1690, 0x186610),
 		],
 	},
 	Expect {
@@ -2735,6 +2887,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x186AE0),
 			(1688, 0x186AE0),
 			(1689, 0x186EC0),
+			(1690, 0x187480),
 		],
 	},
 	Expect {
@@ -2753,6 +2906,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x1869F0),
 			(1688, 0x1869F0),
 			(1689, 0x186DD0),
+			(1690, 0x187390),
 		],
 	},
 	Expect {
@@ -2771,6 +2925,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x186A50),
 			(1688, 0x186A50),
 			(1689, 0x186E30),
+			(1690, 0x1873F0),
 		],
 	},
 	Expect {
@@ -2789,6 +2944,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x1869C0),
 			(1688, 0x1869C0),
 			(1689, 0x186DA0),
+			(1690, 0x187360),
 		],
 	},
 	Expect {
@@ -2807,6 +2963,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x186B20),
 			(1688, 0x186B20),
 			(1689, 0x186F00),
+			(1690, 0x1874C0),
 		],
 	},
 	Expect {
@@ -2825,6 +2982,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x186A20),
 			(1688, 0x186A20),
 			(1689, 0x186E00),
+			(1690, 0x1873C0),
 		],
 	},
 	Expect {
@@ -2843,6 +3001,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x186950),
 			(1688, 0x186950),
 			(1689, 0x186D30),
+			(1690, 0x1872F0),
 		],
 	},
 	Expect {
@@ -2861,6 +3020,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x186990),
 			(1688, 0x186990),
 			(1689, 0x186D70),
+			(1690, 0x187330),
 		],
 	},
 	Expect {
@@ -2909,6 +3069,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x114750),
 			(1688, 0x114780),
 			(1689, 0x1149A0),
+			(1690, 0x114F70),
 		],
 	},
 	Expect {
@@ -2927,6 +3088,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x221DE0),
 			(1688, 0x221DE0),
 			(1689, 0x222130),
+			(1690, 0x2227F0),
 		],
 	},
 	Expect {
@@ -2955,6 +3117,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x226E80),
 			(1688, 0x226E80),
 			(1689, 0x2271D0),
+			(1690, 0x2278F0),
 		],
 	},
 	Expect {
@@ -2972,6 +3135,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x430DB0),
 			(1688, 0x430DB0),
 			(1689, 0x431DB0),
+			(1690, 0x431DF0),
 		],
 	},
 	Expect {
@@ -2990,6 +3154,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x430C00),
 			(1688, 0x430C00),
 			(1689, 0x431C00),
+			(1690, 0x431C40),
 		],
 	},
 	Expect {
@@ -3008,6 +3173,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x226DF0),
 			(1688, 0x226DF0),
 			(1689, 0x227140),
+			(1690, 0x227860),
 		],
 	},
 	Expect {
@@ -3096,6 +3262,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x212320),
 			(1688, 0x212320),
 			(1689, 0x212640),
+			(1690, 0x212D80),
 		],
 	},
 	Expect {
@@ -3120,6 +3287,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x21EA70),
 			(1688, 0x21EA70),
 			(1689, 0x21EDC0),
+			(1690, 0x21F450),
 		],
 	},
 	Expect {
@@ -3138,6 +3306,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x211320),
 			(1688, 0x211320),
 			(1689, 0x211640),
+			(1690, 0x211D80),
 		],
 	},
 	Expect {
@@ -3156,6 +3325,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x184AA0),
 			(1688, 0x184AA0),
 			(1689, 0x184E80),
+			(1690, 0x185440),
 		],
 	},
 	// The 1687 rows are independently pinned in IDA (value_is_icon's resource
@@ -3176,6 +3346,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x247850),
 			(1688, 0x247850),
 			(1689, 0x247B90),
+			(1690, 0x2481F0),
 		],
 	},
 	Expect {
@@ -3194,6 +3365,7 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 			(1687, 0x23D320),
 			(1688, 0x23D320),
 			(1689, 0x23D660),
+			(1690, 0x23DD90),
 		],
 	},
 	Expect {
@@ -3228,6 +3400,7 @@ const WIN_FLICK_BUILD_MESSAGE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x1D5F90),
 	(1688, 0x1D5F90),
 	(1689, 0x1D6390),
+	(1690, 0x1D6A20),
 ];
 const WIN_BROADCAST_MESSAGE_RVAS: &[(u32, usize)] = &[
 	(1659, 0x4262C8),
@@ -3242,6 +3415,7 @@ const WIN_BROADCAST_MESSAGE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x42F518),
 	(1688, 0x42F518),
 	(1689, 0x430518),
+	(1690, 0x430558),
 ];
 const WIN_MAP_CHANGED_CELLS_COUNT_RVAS: &[(u32, usize)] = &[
 	(1659, 0x405688),
@@ -3256,6 +3430,7 @@ const WIN_MAP_CHANGED_CELLS_COUNT_RVAS: &[(u32, usize)] = &[
 	(1687, 0x40E690),
 	(1688, 0x40E690),
 	(1689, 0x40F690),
+	(1690, 0x40F698),
 ];
 const WIN_MAP_CHANGED_CELLS_RVAS: &[(u32, usize)] = &[
 	(1659, 0x405678),
@@ -3270,6 +3445,7 @@ const WIN_MAP_CHANGED_CELLS_RVAS: &[(u32, usize)] = &[
 	(1687, 0x40E680),
 	(1688, 0x40E680),
 	(1689, 0x40F680),
+	(1690, 0x40F688),
 ];
 const WIN_CELL_IMAGE_TRACKING_BUCKETS_RVAS: &[(u32, usize)] = &[
 	(1659, 0x428C08),
@@ -3284,6 +3460,7 @@ const WIN_CELL_IMAGE_TRACKING_BUCKETS_RVAS: &[(u32, usize)] = &[
 	(1687, 0x431E58),
 	(1688, 0x431E58),
 	(1689, 0x432E58),
+	(1690, 0x432E98),
 ];
 
 // RECORDER_CATALOG. Each primary shares its table with its altsig, so the two
@@ -3304,6 +3481,7 @@ const WIN_OBJ_FREE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x1F8640),
 	(1688, 0x1F8640),
 	(1689, 0x1F8910),
+	(1690, 0x1F9000),
 ];
 const WIN_MOB_FREE_RVAS: &[(u32, usize)] = &[
 	(1659, 0x1F3F60),
@@ -3318,6 +3496,7 @@ const WIN_MOB_FREE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x1F8230),
 	(1688, 0x1F8230),
 	(1689, 0x1F8500),
+	(1690, 0x1F8BF0),
 ];
 const WIN_APPEARANCE_MANAGER_RVAS: &[(u32, usize)] = &[
 	(1659, 0x424530),
@@ -3332,6 +3511,7 @@ const WIN_APPEARANCE_MANAGER_RVAS: &[(u32, usize)] = &[
 	(1687, 0x42D778),
 	(1688, 0x42D778),
 	(1689, 0x42E77C),
+	(1690, 0x42E7BC),
 ];
 const WIN_MAP_CELL_TO_TURF_SLOT_RVAS: &[(u32, usize)] = &[
 	(1659, 0x427928),
@@ -3346,6 +3526,7 @@ const WIN_MAP_CELL_TO_TURF_SLOT_RVAS: &[(u32, usize)] = &[
 	(1687, 0x430B78),
 	(1688, 0x430B78),
 	(1689, 0x431B78),
+	(1690, 0x431BB8),
 ];
 const WIN_TURF_SLOT_TABLE_RVAS: &[(u32, usize)] = &[
 	(1659, 0x42797C),
@@ -3360,6 +3541,7 @@ const WIN_TURF_SLOT_TABLE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x430BB8),
 	(1688, 0x430BB8),
 	(1689, 0x431BB8),
+	(1690, 0x431BF8),
 ];
 // The 1669 row matches the `string_id_freelist_push` address
 // byond-re's function table recorded before this recipe existed.
@@ -3376,6 +3558,7 @@ const WIN_STRING_ID_FREELIST_PUSH_RVAS: &[(u32, usize)] = &[
 	(1687, 0x213AD0),
 	(1688, 0x213AD0),
 	(1689, 0x213DF0),
+	(1690, 0x214530),
 ];
 const WIN_MISC_ID_FREELIST_PUSH_RVAS: &[(u32, usize)] = &[
 	(1659, 0x20F510),
@@ -3390,6 +3573,7 @@ const WIN_MISC_ID_FREELIST_PUSH_RVAS: &[(u32, usize)] = &[
 	(1687, 0x213A70),
 	(1688, 0x213A70),
 	(1689, 0x213D90),
+	(1690, 0x2144D0),
 ];
 const WIN_ATOM_CHANGE_COUNTER_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1659, 0xA6),
@@ -3404,6 +3588,7 @@ const WIN_ATOM_CHANGE_COUNTER_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1687, 0xA6),
 	(1688, 0xA6),
 	(1689, 0xA6),
+	(1690, 0xA6),
 ];
 // Both client fields move 8 bytes at 1684, with the rest of the client layout.
 const WIN_CLIENT_CHANGE_FLAGS_OFFSET_VALUES: &[(u32, usize)] = &[
@@ -3419,6 +3604,7 @@ const WIN_CLIENT_CHANGE_FLAGS_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1687, 0xB8),
 	(1688, 0xB8),
 	(1689, 0xB8),
+	(1690, 0xB8),
 ];
 const WIN_CLIENT_IMAGES_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1659, 0x14C),
@@ -3433,6 +3619,7 @@ const WIN_CLIENT_IMAGES_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1687, 0x154),
 	(1688, 0x154),
 	(1689, 0x154),
+	(1690, 0x154),
 ];
 const WIN_CLIENT_SCREEN_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1659, 0x350),
@@ -3447,6 +3634,7 @@ const WIN_CLIENT_SCREEN_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1687, 0x358),
 	(1688, 0x358),
 	(1689, 0x358),
+	(1690, 0x358),
 ];
 
 // The only operand extraction in AUXTOOLS_CATALOG shares this table with its
@@ -3465,6 +3653,7 @@ const WIN_CURRENT_EXECUTION_CONTEXT_RVAS: &[(u32, usize)] = &[
 	(1687, 0x42E3A4),
 	(1688, 0x42E3A4),
 	(1689, 0x42F3A4),
+	(1690, 0x42F3E4),
 ];
 
 // Direct-entry masks verify the call-following recipes across the 1686 split.
@@ -3481,6 +3670,7 @@ const WIN_TO_STRING_RVAS: &[(u32, usize)] = &[
 	(1687, 0x1FFE20),
 	(1688, 0x1FFE20),
 	(1689, 0x200100),
+	(1690, 0x200850),
 ];
 
 // Linux cross-checks also reuse the primary tables by const.
@@ -3498,6 +3688,7 @@ const GLOBAL_VALUES_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7F7F94),
 	(1688, 0x7F7F94),
 	(1689, 0x7F7F94),
+	(1690, 0x7F9F94),
 ];
 const VARIABLE_NAMES_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7CBF50),
@@ -3513,6 +3704,7 @@ const VARIABLE_NAMES_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7F7F90),
 	(1688, 0x7F7F90),
 	(1689, 0x7F7F90),
+	(1690, 0x7F9F90),
 ];
 const GLOBAL_VALUES_LEN_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7CBF4C),
@@ -3528,6 +3720,7 @@ const GLOBAL_VALUES_LEN_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7F7F8C),
 	(1688, 0x7F7F8C),
 	(1689, 0x7F7F8C),
+	(1690, 0x7F9F8C),
 ];
 const DATUM_TABLE_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7CC128),
@@ -3543,6 +3736,7 @@ const DATUM_TABLE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7F8168),
 	(1688, 0x7F8168),
 	(1689, 0x7F8168),
+	(1690, 0x7FA168),
 ];
 // Same global as WIN_MAP_CELL_COUNT_RVAS, and read the same way. Sits at
 // `atom_a_table_ptr + 0x58` on every Linux build here, which is an independent
@@ -3560,6 +3754,7 @@ const MAP_CELL_COUNT_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7F81D0),
 	(1688, 0x7F81D0),
 	(1689, 0x7F81D0),
+	(1690, 0x7FA1D0),
 ];
 const ATOM_A_TABLE_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7CC138),
@@ -3575,6 +3770,7 @@ const ATOM_A_TABLE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7F8178),
 	(1688, 0x7F8178),
 	(1689, 0x7F8178),
+	(1690, 0x7FA178),
 ];
 const ATOM_B_TABLE_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7CC140),
@@ -3590,6 +3786,7 @@ const ATOM_B_TABLE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7F8180),
 	(1688, 0x7F8180),
 	(1689, 0x7F8180),
+	(1690, 0x7FA180),
 ];
 const AREA_TABLE_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7CC130),
@@ -3605,6 +3802,7 @@ const AREA_TABLE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7F8170),
 	(1688, 0x7F8170),
 	(1689, 0x7F8170),
+	(1690, 0x7FA170),
 ];
 const LIST_TABLE_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7CC244),
@@ -3620,6 +3818,7 @@ const LIST_TABLE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7F8284),
 	(1688, 0x7F8284),
 	(1689, 0x7F8284),
+	(1690, 0x7FA284),
 ];
 const IMAGE_TABLE_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7CC230),
@@ -3635,6 +3834,7 @@ const IMAGE_TABLE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7F8270),
 	(1688, 0x7F8270),
 	(1689, 0x7F8270),
+	(1690, 0x7FA270),
 ];
 const TURF_VAR_TABLE_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7CC6A0),
@@ -3649,6 +3849,7 @@ const TURF_VAR_TABLE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7F86E0),
 	(1688, 0x7F86E0),
 	(1689, 0x7F86E0),
+	(1690, 0x7FA6E0),
 ];
 const CELL_HASH_MASK_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7CC68C),
@@ -3663,6 +3864,7 @@ const CELL_HASH_MASK_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7F86CC),
 	(1688, 0x7F86CC),
 	(1689, 0x7F86CC),
+	(1690, 0x7FA6CC),
 ];
 
 const SUSPENDED_FRONT_RVAS: &[(u32, usize)] = &[
@@ -3679,6 +3881,7 @@ const SUSPENDED_FRONT_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7FAECC),
 	(1688, 0x7FAECC),
 	(1689, 0x7FAECC),
+	(1690, 0x7FCECC),
 ];
 const SUSPENDED_BACK_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7CEE88),
@@ -3694,6 +3897,7 @@ const SUSPENDED_BACK_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7FAEC8),
 	(1688, 0x7FAEC8),
 	(1689, 0x7FAEC8),
+	(1690, 0x7FCEC8),
 ];
 const SUSPENDED_BUFFER_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7CF8E4),
@@ -3709,6 +3913,7 @@ const SUSPENDED_BUFFER_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7FB924),
 	(1688, 0x7FB924),
 	(1689, 0x7FB924),
+	(1690, 0x7FD924),
 ];
 const OBJ_TYPE_TABLE_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7CC058),
@@ -3724,6 +3929,7 @@ const OBJ_TYPE_TABLE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7F8098),
 	(1688, 0x7F8098),
 	(1689, 0x7F8098),
+	(1690, 0x7FA098),
 ];
 const BYOND_PROCDEFS_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7CBFD8),
@@ -3739,6 +3945,7 @@ const BYOND_PROCDEFS_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7F8018),
 	(1688, 0x7F8018),
 	(1689, 0x7F8018),
+	(1690, 0x7FA018),
 ];
 const BYOND_STRINGS_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7CC030),
@@ -3754,6 +3961,7 @@ const BYOND_STRINGS_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7F8070),
 	(1688, 0x7F8070),
 	(1689, 0x7F8070),
+	(1690, 0x7FA070),
 ];
 const CLIENT_TABLE_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7D0078),
@@ -3769,6 +3977,7 @@ const CLIENT_TABLE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7FC0BC),
 	(1688, 0x7FC0BC),
 	(1689, 0x7FC0BC),
+	(1690, 0x7FE0BC),
 ];
 // Every row is LIN_CURRENT_EXECUTION_CONTEXT_RVAS **minus** 4 - the two globals
 // sit the other way round from Windows, so neither platform's table can be
@@ -3784,6 +3993,7 @@ const PENDING_NESTED_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7FBAB0),
 	(1688, 0x7FBAB0),
 	(1689, 0x7FBAB0),
+	(1690, 0x7FDAB0),
 ];
 const LOOP_CHECKS_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7C7A44),
@@ -3798,6 +4008,7 @@ const LOOP_CHECKS_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7F3A84),
 	(1688, 0x7F3A84),
 	(1689, 0x7F3A84),
+	(1690, 0x7F5A84),
 ];
 const ALIST_PTR_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7CC238),
@@ -3812,6 +4023,7 @@ const ALIST_PTR_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7F8278),
 	(1688, 0x7F8278),
 	(1689, 0x7F8278),
+	(1690, 0x7FA278),
 ];
 // Same provenance as the Windows pair: IDA on 1669 and 1687, the two masks
 // agreeing everywhere else.
@@ -3828,6 +4040,7 @@ const CLIENT_WAIT_TABLE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7FBA20),
 	(1688, 0x7FBA20),
 	(1689, 0x7FBA20),
+	(1690, 0x7FDA20),
 ];
 const CLIENT_WAIT_COUNT_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7CF9DC),
@@ -3842,6 +4055,7 @@ const CLIENT_WAIT_COUNT_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7FBA1C),
 	(1688, 0x7FBA1C),
 	(1689, 0x7FBA1C),
+	(1690, 0x7FDA1C),
 ];
 const ALIST_COUNT_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7CC234),
@@ -3856,6 +4070,7 @@ const ALIST_COUNT_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7F8274),
 	(1688, 0x7F8274),
 	(1689, 0x7F8274),
+	(1690, 0x7FA274),
 ];
 const CLIENT_SLOT_A_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1659, 0x64),
@@ -3871,6 +4086,7 @@ const CLIENT_SLOT_A_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1687, 0x64),
 	(1688, 0x64),
 	(1689, 0x64),
+	(1690, 0x64),
 ];
 const CLIENT_SLOT_B_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1659, 0x6C),
@@ -3886,6 +4102,7 @@ const CLIENT_SLOT_B_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1687, 0x74),
 	(1688, 0x74),
 	(1689, 0x74),
+	(1690, 0x74),
 ];
 const CLIENT_WORLD_SLOT_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1659, 0x3A4),
@@ -3901,6 +4118,7 @@ const CLIENT_WORLD_SLOT_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1687, 0x3AC),
 	(1688, 0x3AC),
 	(1689, 0x3AC),
+	(1690, 0x3AC),
 ];
 const CLIENT_VARBLOCK_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1659, 0x9C),
@@ -3916,6 +4134,7 @@ const CLIENT_VARBLOCK_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1687, 0xA4),
 	(1688, 0xA4),
 	(1689, 0xA4),
+	(1690, 0xA4),
 ];
 const CLIENT_MOB_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1659, 0x5C),
@@ -3931,6 +4150,7 @@ const CLIENT_MOB_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1687, 0x5C),
 	(1688, 0x5C),
 	(1689, 0x5C),
+	(1690, 0x5C),
 ];
 const LIN_CURRENT_EXECUTION_CONTEXT_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7CFA74),
@@ -3945,6 +4165,7 @@ const LIN_CURRENT_EXECUTION_CONTEXT_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7FBAB4),
 	(1688, 0x7FBAB4),
 	(1689, 0x7FBAB4),
+	(1690, 0x7FDAB4),
 ];
 
 const LIN_SET_ASSOC_ELEMENT_RVAS: &[(u32, usize)] = &[
@@ -3960,6 +4181,7 @@ const LIN_SET_ASSOC_ELEMENT_RVAS: &[(u32, usize)] = &[
 	(1687, 0x3D4F20),
 	(1688, 0x3D4F40),
 	(1689, 0x3D5530),
+	(1690, 0x3D7260),
 ];
 
 const LIN_REMOVE_FROM_LIST_RVAS: &[(u32, usize)] = &[
@@ -3975,6 +4197,7 @@ const LIN_REMOVE_FROM_LIST_RVAS: &[(u32, usize)] = &[
 	(1687, 0x3C6770),
 	(1688, 0x3C6790),
 	(1689, 0x3C6C10),
+	(1690, 0x3C88A0),
 ];
 const LIN_DEC_REF_COUNT_RVAS: &[(u32, usize)] = &[
 	(1659, 0x301090),
@@ -3989,6 +4212,7 @@ const LIN_DEC_REF_COUNT_RVAS: &[(u32, usize)] = &[
 	(1687, 0x30D700),
 	(1688, 0x30D6F0),
 	(1689, 0x30DE30),
+	(1690, 0x30FA20),
 ];
 const LIN_GET_MISC_BY_ID_RVAS: &[(u32, usize)] = &[
 	(1659, 0x2D87D0),
@@ -4003,6 +4227,7 @@ const LIN_GET_MISC_BY_ID_RVAS: &[(u32, usize)] = &[
 	(1687, 0x2E43C0),
 	(1688, 0x2E43B0),
 	(1689, 0x2E4B10),
+	(1690, 0x2E6710),
 ];
 pub const EXPECT_LINUX: &[Expect] = &[
 	Expect {
@@ -4054,6 +4279,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2E4440),
 			(1688, 0x2E4430),
 			(1689, 0x2E4B90),
+			(1690, 0x2E6790),
 		],
 	},
 	Expect {
@@ -4072,6 +4298,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2E2BD0),
 			(1688, 0x2E2BC0),
 			(1689, 0x2E33A0),
+			(1690, 0x2E4F20),
 		],
 	},
 	Expect {
@@ -4090,6 +4317,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2D75B0),
 			(1688, 0x2D75A0),
 			(1689, 0x2D7E80),
+			(1690, 0x2D9A00),
 		],
 	},
 	Expect {
@@ -4108,6 +4336,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3B1020),
 			(1688, 0x3B1040),
 			(1689, 0x3B14C0),
+			(1690, 0x3B3170),
 		],
 	},
 	Expect {
@@ -4126,6 +4355,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3E5A40),
 			(1688, 0x3E5A60),
 			(1689, 0x3E6180),
+			(1690, 0x3E7EE0),
 		],
 	},
 	Expect {
@@ -4144,6 +4374,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3C2580),
 			(1688, 0x3C25A0),
 			(1689, 0x3C2A20),
+			(1690, 0x3C4690),
 		],
 	},
 	Expect {
@@ -4162,6 +4393,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3735A0),
 			(1688, 0x373590),
 			(1689, 0x373DF0),
+			(1690, 0x375A80),
 		],
 	},
 	Expect {
@@ -4180,6 +4412,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3CF350),
 			(1688, 0x3CF370),
 			(1689, 0x3CF980),
+			(1690, 0x3D1650),
 		],
 	},
 	Expect {
@@ -4198,6 +4431,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2EE230),
 			(1688, 0x2EE220),
 			(1689, 0x2EE980),
+			(1690, 0x2F0520),
 		],
 	},
 	// Shared by the export anchor and its direct-mask cross-check.
@@ -4227,6 +4461,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3B1280),
 			(1688, 0x3B12A0),
 			(1689, 0x3B1720),
+			(1690, 0x3B33D0),
 		],
 	},
 	Expect {
@@ -4262,6 +4497,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2F2CD0),
 			(1688, 0x2F2CC0),
 			(1689, 0x2F3400),
+			(1690, 0x2F4FA0),
 		],
 	},
 	Expect {
@@ -4280,6 +4516,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3C0870),
 			(1688, 0x3C0890),
 			(1689, 0x3C0D10),
+			(1690, 0x3C2940),
 		],
 	},
 	Expect {
@@ -4314,6 +4551,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3C2050),
 			(1688, 0x3C2070),
 			(1689, 0x3C24F0),
+			(1690, 0x3C4130),
 		],
 	},
 	// Opcode 0x6D and `Byond_Length` both reach this function.
@@ -4333,6 +4571,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3C7B50),
 			(1688, 0x3C7B70),
 			(1689, 0x3C7FF0),
+			(1690, 0x3C9C80),
 		],
 	},
 	Expect {
@@ -4362,6 +4601,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x329330),
 			(1688, 0x329320),
 			(1689, 0x32CA30),
+			(1690, 0x32B8C0),
 		],
 	},
 	Expect {
@@ -4380,6 +4620,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3B2040),
 			(1688, 0x3B2060),
 			(1689, 0x3B24E0),
+			(1690, 0x3B41A0),
 		],
 	},
 	Expect {
@@ -4409,6 +4650,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x379B78),
 			(1688, 0x379B68),
 			(1689, 0x37A458),
+			(1690, 0x37C0F8),
 		],
 	},
 	Expect {
@@ -4428,6 +4670,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3E6C60),
 			(1688, 0x3E6C80),
 			(1689, 0x3E75E0),
+			(1690, 0x3E9340),
 		],
 	},
 	Expect {
@@ -4446,6 +4689,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3775A0),
 			(1688, 0x377590),
 			(1689, 0x377E80),
+			(1690, 0x379B10),
 		],
 	},
 	Expect {
@@ -4464,6 +4708,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2D5200),
 			(1688, 0x2D51F0),
 			(1689, 0x2D5AD0),
+			(1690, 0x2D7650),
 		],
 	},
 	Expect {
@@ -4482,6 +4727,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7F824C),
 			(1688, 0x7F824C),
 			(1689, 0x7F824C),
+			(1690, 0x7FA24C),
 		],
 	},
 	Expect {
@@ -4500,6 +4746,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x312850),
 			(1688, 0x312840),
 			(1689, 0x313130),
+			(1690, 0x314B70),
 		],
 	},
 	Expect {
@@ -4568,6 +4815,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7F8700),
 			(1688, 0x7F8700),
 			(1689, 0x7F8700),
+			(1690, 0x7FA700),
 		],
 	},
 	Expect {
@@ -4648,17 +4896,32 @@ pub const EXPECT_LINUX: &[Expect] = &[
 	Expect {
 		name: "erase_image_ref",
 		kind: ExpectKind::Rva,
-		expected: &[(1687, 0x326E70), (1688, 0x326E60), (1689, 0x327A40)],
+		expected: &[
+			(1687, 0x326E70),
+			(1688, 0x326E60),
+			(1689, 0x327A40),
+			(1690, 0x329130),
+		],
 	},
 	Expect {
 		name: "image_delete",
 		kind: ExpectKind::Rva,
-		expected: &[(1687, 0x326BB0), (1688, 0x326BA0), (1689, 0x327780)],
+		expected: &[
+			(1687, 0x326BB0),
+			(1688, 0x326BA0),
+			(1689, 0x327780),
+			(1690, 0x328E70),
+		],
 	},
 	Expect {
 		name: "cell_tracking_node_lookup",
 		kind: ExpectKind::Rva,
-		expected: &[(1687, 0x2E4700), (1688, 0x2E46F0), (1689, 0x2E4E50)],
+		expected: &[
+			(1687, 0x2E4700),
+			(1688, 0x2E46F0),
+			(1689, 0x2E4E50),
+			(1690, 0x2E6A50),
+		],
 	},
 	Expect {
 		name: "obj_type_table",
@@ -4815,6 +5078,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x364B80),
 			(1688, 0x364B70),
 			(1689, 0x3653D0),
+			(1690, 0x367030),
 		],
 	},
 	Expect {
@@ -4840,6 +5104,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3799B0),
 			(1688, 0x3799A0),
 			(1689, 0x37A290),
+			(1690, 0x37BF30),
 		],
 	},
 	// The 1687 address is independently pinned in IDA; the mask lands on it
@@ -4859,6 +5124,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x375AC0),
 			(1688, 0x375AB0),
 			(1689, 0x3763A0),
+			(1690, 0x378030),
 		],
 	},
 	// The 1687 address is independently pinned in IDA.
@@ -4878,6 +5144,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x376590),
 			(1688, 0x376580),
 			(1689, 0x376E70),
+			(1690, 0x378B00),
 		],
 	},
 	// 1659, 1681 and 1687 read in IDA (the alist record row of byond-re's
@@ -4899,6 +5166,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2EC4F0),
 			(1688, 0x2EC4E0),
 			(1689, 0x2ECC40),
+			(1690, 0x2EE7E0),
 		],
 	},
 	Expect {
@@ -4917,6 +5185,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3C4CB0),
 			(1688, 0x3C4CD0),
 			(1689, 0x3C5150),
+			(1690, 0x3C6DC0),
 		],
 	},
 	Expect {
@@ -4935,6 +5204,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3E5010),
 			(1688, 0x3E5030),
 			(1689, 0x3E5750),
+			(1690, 0x3E74B0),
 		],
 	},
 	// Every row is obj_type_table - 0x4614, which checks the operand index.
@@ -4969,6 +5239,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x372EB0),
 			(1688, 0x372EA0),
 			(1689, 0x373700),
+			(1690, 0x375390),
 		],
 	},
 	// The 1669 and 1687 rows match byond-re's function table. Every
@@ -4988,6 +5259,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x373240),
 			(1688, 0x373230),
 			(1689, 0x373A90),
+			(1690, 0x375720),
 		],
 	},
 	// A data address. From 1669 up every row is PENDING_NESTED_RVAS - 0x8C,
@@ -5010,6 +5282,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7FBA24),
 			(1688, 0x7FBA24),
 			(1689, 0x7FBA24),
+			(1690, 0x7FDA24),
 		],
 	},
 	// Same provenance as the Windows rows.
@@ -5029,6 +5302,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7F7FB8),
 			(1688, 0x7F7FB8),
 			(1689, 0x7F7FB8),
+			(1690, 0x7F9FB8),
 		],
 	},
 	Expect {
@@ -5047,6 +5321,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7FAF20),
 			(1688, 0x7FAF20),
 			(1689, 0x7FAF20),
+			(1690, 0x7FCF20),
 		],
 	},
 	// Same provenance as the Windows rows.
@@ -5066,6 +5341,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x40D780),
 			(1688, 0x40D7A0),
 			(1689, 0x40E180),
+			(1690, 0x40FD50),
 		],
 	},
 	Expect {
@@ -5084,6 +5360,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7FBAAC),
 			(1688, 0x7FBAAC),
 			(1689, 0x7FBAAC),
+			(1690, 0x7FDAAC),
 		],
 	},
 	// The 1687 row matches an independent IDA read (2026-09-11).
@@ -5103,6 +5380,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7F3AA4),
 			(1688, 0x7F3AA4),
 			(1689, 0x7F3AA4),
+			(1690, 0x7F5AA4),
 		],
 	},
 	Expect {
@@ -5133,6 +5411,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3D6D70),
 			(1688, 0x3D6D90),
 			(1689, 0x3D74B0),
+			(1690, 0x3D91F0),
 		],
 	},
 	// 1687 read in IDA; pinned by the call edge from call_datum_proc_by_name.
@@ -5152,6 +5431,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3B1920),
 			(1688, 0x3B1940),
 			(1689, 0x3B1DC0),
+			(1690, 0x3B3A80),
 		],
 	},
 	// 1687 read in IDA; pinned by its call edges.
@@ -5171,6 +5451,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3E7BB0),
 			(1688, 0x3E7BD0),
 			(1689, 0x3E8530),
+			(1690, 0x3EA290),
 		],
 	},
 	Expect {
@@ -5189,6 +5470,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x411A10),
 			(1688, 0x411A30),
 			(1689, 0x412410),
+			(1690, 0x413FE0),
 		],
 	},
 	Expect {
@@ -5207,6 +5489,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x411E70),
 			(1688, 0x411E90),
 			(1689, 0x412870),
+			(1690, 0x414440),
 		],
 	},
 	Expect {
@@ -5225,6 +5508,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x412130),
 			(1688, 0x412150),
 			(1689, 0x412B30),
+			(1690, 0x414700),
 		],
 	},
 	// Assoc-tree helpers needed to replace GCC's inlined cut operations.
@@ -5244,6 +5528,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x4B8550),
 			(1688, 0x4B8570),
 			(1689, 0x4B9060),
+			(1690, 0x4BAB00),
 		],
 	},
 	Expect {
@@ -5262,6 +5547,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x4119D0),
 			(1688, 0x4119F0),
 			(1689, 0x4123D0),
+			(1690, 0x413FA0),
 		],
 	},
 	Expect {
@@ -5280,6 +5566,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x411990),
 			(1688, 0x4119B0),
 			(1689, 0x412390),
+			(1690, 0x413F60),
 		],
 	},
 	Expect {
@@ -5298,6 +5585,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x410FD0),
 			(1688, 0x410FF0),
 			(1689, 0x4119D0),
+			(1690, 0x4135A0),
 		],
 	},
 	// The three the `/list` cut arm actually uses. Beyond the per-build RVAs,
@@ -5322,6 +5610,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x410E40),
 			(1688, 0x410E60),
 			(1689, 0x411840),
+			(1690, 0x413410),
 		],
 	},
 	Expect {
@@ -5340,6 +5629,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x410AB0),
 			(1688, 0x410AD0),
 			(1689, 0x4114B0),
+			(1690, 0x413080),
 		],
 	},
 	Expect {
@@ -5358,6 +5648,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2F2B10),
 			(1688, 0x2F2B00),
 			(1689, 0x2F3240),
+			(1690, 0x2F4DE0),
 		],
 	},
 	// Call-edge checks pin the list helpers. One row covers the two
@@ -5378,6 +5669,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3CC6A0),
 			(1688, 0x3CC6C0),
 			(1689, 0x3CCB40),
+			(1690, 0x3CE7D0),
 		],
 	},
 	Expect {
@@ -5396,6 +5688,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3C8D90),
 			(1688, 0x3C8DB0),
 			(1689, 0x3C9230),
+			(1690, 0x3CAEC0),
 		],
 	},
 	Expect {
@@ -5414,6 +5707,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3CD000),
 			(1688, 0x3CD020),
 			(1689, 0x3CD4A0),
+			(1690, 0x3CF130),
 		],
 	},
 	Expect {
@@ -5432,6 +5726,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3CD300),
 			(1688, 0x3CD320),
 			(1689, 0x3CD7A0),
+			(1690, 0x3CF430),
 		],
 	},
 	Expect {
@@ -5450,6 +5745,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3D4A70),
 			(1688, 0x3D4A90),
 			(1689, 0x3D50C0),
+			(1690, 0x3D6DA0),
 		],
 	},
 	Expect {
@@ -5468,6 +5764,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3CCD80),
 			(1688, 0x3CCDA0),
 			(1689, 0x3CD220),
+			(1690, 0x3CEEB0),
 		],
 	},
 	Expect {
@@ -5486,6 +5783,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3D4C20),
 			(1688, 0x3D4C40),
 			(1689, 0x3D5270),
+			(1690, 0x3D6F50),
 		],
 	},
 	// The three list-method rows below are pinned in IDA on 1687.
@@ -5505,6 +5803,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3C5EA0),
 			(1688, 0x3C5EC0),
 			(1689, 0x3C6340),
+			(1690, 0x3C7FD0),
 		],
 	},
 	Expect {
@@ -5520,6 +5819,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3C6BD0),
 			(1688, 0x3C6BF0),
 			(1689, 0x3C7070),
+			(1690, 0x3C8D00),
 		],
 	},
 	Expect {
@@ -5538,6 +5838,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3CC360),
 			(1688, 0x3CC380),
 			(1689, 0x3CC800),
+			(1690, 0x3CE490),
 		],
 	},
 	// Every row must equal cell_hash_bucket_mask + 4.
@@ -5557,6 +5858,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7F86D0),
 			(1688, 0x7F86D0),
 			(1689, 0x7F86D0),
+			(1690, 0x7FA6D0),
 		],
 	},
 	// Independent code sites share each primary's expectation const.
@@ -5737,6 +6039,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2C05A0),
 			(1688, 0x2C0590),
 			(1689, 0x2C0E70),
+			(1690, 0x2C29F0),
 		],
 	},
 	Expect {
@@ -5755,6 +6058,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2DA5F0),
 			(1688, 0x2DA5E0),
 			(1689, 0x2DAEC0),
+			(1690, 0x2DCA40),
 		],
 	},
 	Expect {
@@ -5773,6 +6077,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2C02A0),
 			(1688, 0x2C0290),
 			(1689, 0x2C0B70),
+			(1690, 0x2C26F0),
 		],
 	},
 	Expect {
@@ -5791,6 +6096,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x42FAD0),
 			(1688, 0x42FAF0),
 			(1689, 0x4304D0),
+			(1690, 0x431FF0),
 		],
 	},
 	Expect {
@@ -5809,6 +6115,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x439120),
 			(1688, 0x439140),
 			(1689, 0x439B20),
+			(1690, 0x43B640),
 		],
 	},
 	Expect {
@@ -5827,6 +6134,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2C0160),
 			(1688, 0x2C0150),
 			(1689, 0x2C0A30),
+			(1690, 0x2C25B0),
 		],
 	},
 	Expect {
@@ -5845,6 +6153,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3B8000),
 			(1688, 0x3B8020),
 			(1689, 0x3B84A0),
+			(1690, 0x3BA0D0),
 		],
 	},
 	// 1659 sits 0x1D000 below the 1664-and-later cluster, which looks like a
@@ -5866,6 +6175,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3D5FE0),
 			(1688, 0x3D6000),
 			(1689, 0x3D65F0),
+			(1690, 0x3D8330),
 		],
 	},
 	Expect {
@@ -5884,6 +6194,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3E8750),
 			(1688, 0x3E8770),
 			(1689, 0x3E9150),
+			(1690, 0x3EAEB0),
 		],
 	},
 	Expect {
@@ -5902,6 +6213,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3E9FC0),
 			(1688, 0x3E9FE0),
 			(1689, 0x3EA9C0),
+			(1690, 0x3EC640),
 		],
 	},
 	Expect {
@@ -5920,6 +6232,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x4C6080),
 			(1688, 0x4C60A0),
 			(1689, 0x4C6BA0),
+			(1690, 0x4C8420),
 		],
 	},
 	Expect {
@@ -5938,6 +6251,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x4C6830),
 			(1688, 0x4C6850),
 			(1689, 0x4C7350),
+			(1690, 0x4C8BD0),
 		],
 	},
 	Expect {
@@ -5956,6 +6270,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x4C5B50),
 			(1688, 0x4C5B70),
 			(1689, 0x4C6670),
+			(1690, 0x4C7EF0),
 		],
 	},
 	Expect {
@@ -5974,6 +6289,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x4EDDD0),
 			(1688, 0x4EDDF0),
 			(1689, 0x4EE8F0),
+			(1690, 0x4F01F0),
 		],
 	},
 	Expect {
@@ -5992,6 +6308,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2EBB50),
 			(1688, 0x2EBB40),
 			(1689, 0x2EC2A0),
+			(1690, 0x2EDE40),
 		],
 	},
 	Expect {
@@ -6010,6 +6327,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2EF6D0),
 			(1688, 0x2EF6C0),
 			(1689, 0x2EFE20),
+			(1690, 0x2F19C0),
 		],
 	},
 	Expect {
@@ -6028,6 +6346,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3C0D40),
 			(1688, 0x3C0D60),
 			(1689, 0x3C11E0),
+			(1690, 0x3C2E10),
 		],
 	},
 	Expect {
@@ -6046,6 +6365,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3B2820),
 			(1688, 0x3B2840),
 			(1689, 0x3B2CC0),
+			(1690, 0x3B48F0),
 		],
 	},
 	Expect {
@@ -6062,6 +6382,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3E3590),
 			(1688, 0x3E35B0),
 			(1689, 0x3E3CD0),
+			(1690, 0x3E5A20),
 		],
 	},
 	Expect {
@@ -6080,6 +6401,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x368010),
 			(1688, 0x368000),
 			(1689, 0x368860),
+			(1690, 0x36A4D0),
 		],
 	},
 	Expect {
@@ -6098,6 +6420,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x365ED0),
 			(1688, 0x365EC0),
 			(1689, 0x366720),
+			(1690, 0x368380),
 		],
 	},
 	Expect {
@@ -6116,6 +6439,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x4C6B30),
 			(1688, 0x4C6B50),
 			(1689, 0x4C7650),
+			(1690, 0x4C8ED0),
 		],
 	},
 	Expect {
@@ -6134,6 +6458,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x4EF8A0),
 			(1688, 0x4EF8C0),
 			(1689, 0x4F03C0),
+			(1690, 0x4F1CE0),
 		],
 	},
 	Expect {
@@ -6149,6 +6474,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x4C4D20),
 			(1688, 0x4C4D40),
 			(1689, 0x4C5840),
+			(1690, 0x4C70C0),
 		],
 	},
 	Expect {
@@ -6167,6 +6493,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x331690),
 			(1688, 0x331680),
 			(1689, 0x334D70),
+			(1690, 0x333CD0),
 		],
 	},
 	Expect {
@@ -6185,6 +6512,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7FAED0),
 			(1688, 0x7FAED0),
 			(1689, 0x7FAED0),
+			(1690, 0x7FCED0),
 		],
 	},
 	Expect {
@@ -6203,6 +6531,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x416CA0),
 			(1688, 0x416CC0),
 			(1689, 0x4176A0),
+			(1690, 0x419270),
 		],
 	},
 	Expect {
@@ -6221,6 +6550,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x4C5D60),
 			(1688, 0x4C5D80),
 			(1689, 0x4C6880),
+			(1690, 0x4C8100),
 		],
 	},
 	Expect {
@@ -6239,6 +6569,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x36E7D0),
 			(1688, 0x36E7C0),
 			(1689, 0x36F020),
+			(1690, 0x370C90),
 		],
 	},
 	Expect {
@@ -6257,6 +6588,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2D9F60),
 			(1688, 0x2D9F50),
 			(1689, 0x2DA830),
+			(1690, 0x2DC3B0),
 		],
 	},
 	Expect {
@@ -6275,6 +6607,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x365630),
 			(1688, 0x365620),
 			(1689, 0x365E80),
+			(1690, 0x367AE0),
 		],
 	},
 	Expect {
@@ -6293,6 +6626,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2DB910),
 			(1688, 0x2DB900),
 			(1689, 0x2DC0D0),
+			(1690, 0x2DDC50),
 		],
 	},
 	Expect {
@@ -6311,6 +6645,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7F81CA),
 			(1688, 0x7F81CA),
 			(1689, 0x7F81CA),
+			(1690, 0x7FA1CA),
 		],
 	},
 	Expect {
@@ -6329,6 +6664,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7F81C8),
 			(1688, 0x7F81C8),
 			(1689, 0x7F81C8),
+			(1690, 0x7FA1C8),
 		],
 	},
 	Expect {
@@ -6347,6 +6683,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x375EE0),
 			(1688, 0x375ED0),
 			(1689, 0x3767C0),
+			(1690, 0x378450),
 		],
 	},
 	Expect {
@@ -6365,6 +6702,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3C9FB0),
 			(1688, 0x3C9FD0),
 			(1689, 0x3CA450),
+			(1690, 0x3CC0E0),
 		],
 	},
 	Expect {
@@ -6383,6 +6721,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x375820),
 			(1688, 0x375810),
 			(1689, 0x376100),
+			(1690, 0x377D90),
 		],
 	},
 	Expect {
@@ -6401,6 +6740,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x4CCE50),
 			(1688, 0x4CCE70),
 			(1689, 0x4CD970),
+			(1690, 0x4CF270),
 		],
 	},
 	Expect {
@@ -6419,6 +6759,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x4CCE00),
 			(1688, 0x4CCE20),
 			(1689, 0x4CD920),
+			(1690, 0x4CF220),
 		],
 	},
 	Expect {
@@ -6437,6 +6778,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x4AA870),
 			(1688, 0x4AA890),
 			(1689, 0x4AB380),
+			(1690, 0x4ACE20),
 		],
 	},
 	Expect {
@@ -6455,6 +6797,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3C1580),
 			(1688, 0x3C15A0),
 			(1689, 0x3C1A20),
+			(1690, 0x3C3650),
 		],
 	},
 	Expect {
@@ -6473,6 +6816,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x4CAB00),
 			(1688, 0x4CAB20),
 			(1689, 0x4CB620),
+			(1690, 0x4CCEA0),
 		],
 	},
 	Expect {
@@ -6491,6 +6835,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x4C6770),
 			(1688, 0x4C6790),
 			(1689, 0x4C7290),
+			(1690, 0x4C8B10),
 		],
 	},
 	Expect {
@@ -6509,6 +6854,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x4AB580),
 			(1688, 0x4AB5A0),
 			(1689, 0x4AC090),
+			(1690, 0x4ADB30),
 		],
 	},
 	Expect {
@@ -6525,6 +6871,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x370F80),
 			(1688, 0x370F70),
 			(1689, 0x3717D0),
+			(1690, 0x373460),
 		],
 	},
 	Expect {
@@ -6543,6 +6890,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7F7FD8),
 			(1688, 0x7F7FD8),
 			(1689, 0x7F7FD8),
+			(1690, 0x7F9FD8),
 		],
 	},
 	Expect {
@@ -6561,6 +6909,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7F9700),
 			(1688, 0x7F9700),
 			(1689, 0x7F9700),
+			(1690, 0x7FB700),
 		],
 	},
 	Expect {
@@ -6579,6 +6928,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7F8078),
 			(1688, 0x7F8078),
 			(1689, 0x7F8078),
+			(1690, 0x7FA078),
 		],
 	},
 	Expect {
@@ -6597,6 +6947,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x4AF090),
 			(1688, 0x4AF0B0),
 			(1689, 0x4AFBA0),
+			(1690, 0x4B1640),
 		],
 	},
 	Expect {
@@ -6615,6 +6966,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x4AEF70),
 			(1688, 0x4AEF90),
 			(1689, 0x4AFA80),
+			(1690, 0x4B1520),
 		],
 	},
 	Expect {
@@ -6633,6 +6985,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x4AF060),
 			(1688, 0x4AF080),
 			(1689, 0x4AFB70),
+			(1690, 0x4B1610),
 		],
 	},
 	Expect {
@@ -6651,6 +7004,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7FAF40),
 			(1688, 0x7FAF40),
 			(1689, 0x7FAF40),
+			(1690, 0x7FCF40),
 		],
 	},
 	Expect {
@@ -6669,6 +7023,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2C7920),
 			(1688, 0x2C7910),
 			(1689, 0x2C81F0),
+			(1690, 0x2C9D70),
 		],
 	},
 	Expect {
@@ -6687,6 +7042,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2CB060),
 			(1688, 0x2CB050),
 			(1689, 0x2CB930),
+			(1690, 0x2CD4B0),
 		],
 	},
 	Expect {
@@ -6705,6 +7061,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2CB0D0),
 			(1688, 0x2CB0C0),
 			(1689, 0x2CB9A0),
+			(1690, 0x2CD520),
 		],
 	},
 	Expect {
@@ -6717,6 +7074,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2CB140),
 			(1688, 0x2CB130),
 			(1689, 0x2CBA10),
+			(1690, 0x2CD590),
 		],
 	},
 	Expect {
@@ -6729,6 +7087,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2CB1B0),
 			(1688, 0x2CB1A0),
 			(1689, 0x2CBA80),
+			(1690, 0x2CD600),
 		],
 	},
 	Expect {
@@ -6747,6 +7106,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2CC250),
 			(1688, 0x2CC240),
 			(1689, 0x2CCB20),
+			(1690, 0x2CE6A0),
 		],
 	},
 	Expect {
@@ -6765,6 +7125,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2CC1F0),
 			(1688, 0x2CC1E0),
 			(1689, 0x2CCAC0),
+			(1690, 0x2CE640),
 		],
 	},
 	Expect {
@@ -6783,6 +7144,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2CB910),
 			(1688, 0x2CB900),
 			(1689, 0x2CC1E0),
+			(1690, 0x2CDD60),
 		],
 	},
 	Expect {
@@ -6801,6 +7163,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2CB8B0),
 			(1688, 0x2CB8A0),
 			(1689, 0x2CC180),
+			(1690, 0x2CDD00),
 		],
 	},
 	Expect {
@@ -6849,6 +7212,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x417AF0),
 			(1688, 0x417B10),
 			(1689, 0x4184F0),
+			(1690, 0x41A0C0),
 		],
 	},
 	Expect {
@@ -6867,6 +7231,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2E3B40),
 			(1688, 0x2E3B30),
 			(1689, 0x2E4310),
+			(1690, 0x2E5E90),
 		],
 	},
 	Expect {
@@ -6885,6 +7250,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x30C740),
 			(1688, 0x30C730),
 			(1689, 0x30CE70),
+			(1690, 0x30EA60),
 		],
 	},
 	Expect {
@@ -6903,6 +7269,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7F7FFC),
 			(1688, 0x7F7FFC),
 			(1689, 0x7F7FFC),
+			(1690, 0x7F9FFC),
 		],
 	},
 	Expect {
@@ -6921,6 +7288,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7F8058),
 			(1688, 0x7F8058),
 			(1689, 0x7F8058),
+			(1690, 0x7FA058),
 		],
 	},
 	// Sits 0x130 past misc_dec_ref on every build, found by a separate mask.
@@ -6940,6 +7308,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x30C870),
 			(1688, 0x30C860),
 			(1689, 0x30CFA0),
+			(1690, 0x30EB90),
 		],
 	},
 	Expect {
@@ -7003,6 +7372,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x30CE00),
 			(1688, 0x30CDF0),
 			(1689, 0x30D530),
+			(1690, 0x30F120),
 		],
 	},
 	Expect {
@@ -7021,6 +7391,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x335830),
 			(1688, 0x335820),
 			(1689, 0x32A9A0),
+			(1690, 0x336DC0),
 		],
 	},
 	// harvested 2026-10-26; the 1687 rows match an IDA read and the 1669
@@ -7042,6 +7413,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x312D00),
 			(1688, 0x312CF0),
 			(1689, 0x3135E0),
+			(1690, 0x315020),
 		],
 	},
 	Expect {
@@ -7060,6 +7432,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x31FE80),
 			(1688, 0x31FE70),
 			(1689, 0x320A50),
+			(1690, 0x322490),
 		],
 	},
 	Expect {
@@ -7078,6 +7451,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x2CC2C0),
 			(1688, 0x2CC2B0),
 			(1689, 0x2CCB90),
+			(1690, 0x2CE710),
 		],
 	},
 	Expect {
@@ -7096,6 +7470,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x30B600),
 			(1688, 0x30B5F0),
 			(1689, 0x30BD30),
+			(1690, 0x30D920),
 		],
 	},
 	Expect {
@@ -7114,6 +7489,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x347FA0),
 			(1688, 0x347F90),
 			(1689, 0x348980),
+			(1690, 0x34A5E0),
 		],
 	},
 	Expect {
@@ -7132,6 +7508,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7F9760),
 			(1688, 0x7F9760),
 			(1689, 0x7F9760),
+			(1690, 0x7FB760),
 		],
 	},
 	// The 1687 rows are independently pinned in IDA (value_is_icon's resource
@@ -7152,6 +7529,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x501950),
 			(1688, 0x501970),
 			(1689, 0x502470),
+			(1690, 0x503D90),
 		],
 	},
 	Expect {
@@ -7170,6 +7548,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x4A63F0),
 			(1688, 0x4A6410),
 			(1689, 0x4A6F00),
+			(1690, 0x4A89A0),
 		],
 	},
 	Expect {
@@ -7188,6 +7567,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7F8220),
 			(1688, 0x7F8220),
 			(1689, 0x7F8220),
+			(1690, 0x7FA220),
 		],
 	},
 	Expect {
@@ -7206,6 +7586,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7F8210),
 			(1688, 0x7F8210),
 			(1689, 0x7F8210),
+			(1690, 0x7FA210),
 		],
 	},
 	Expect {
@@ -7224,6 +7605,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7F86DC),
 			(1688, 0x7F86DC),
 			(1689, 0x7F86DC),
+			(1690, 0x7FA6DC),
 		],
 	},
 	// the world.cpu recipes. 516.1687 read in IDA, and 1669 matches the older
@@ -7256,6 +7638,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7FAE20),
 			(1688, 0x7FAE20),
 			(1689, 0x7FAE20),
+			(1690, 0x7FCE20),
 		],
 	},
 	Expect {
@@ -7274,6 +7657,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7FAE00),
 			(1688, 0x7FAE00),
 			(1689, 0x7FAE00),
+			(1690, 0x7FCE00),
 		],
 	},
 	Expect {
@@ -7292,6 +7676,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7FAE04),
 			(1688, 0x7FAE04),
 			(1689, 0x7FAE04),
+			(1690, 0x7FCE04),
 		],
 	},
 	Expect {
@@ -7310,6 +7695,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7FADC0),
 			(1688, 0x7FADC0),
 			(1689, 0x7FADC0),
+			(1690, 0x7FCDC0),
 		],
 	},
 	Expect {
@@ -7328,6 +7714,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7FADAC),
 			(1688, 0x7FADAC),
 			(1689, 0x7FADAC),
+			(1690, 0x7FCDAC),
 		],
 	},
 	Expect {
@@ -7346,6 +7733,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7FADB0),
 			(1688, 0x7FADB0),
 			(1689, 0x7FADB0),
+			(1690, 0x7FCDB0),
 		],
 	},
 	Expect {
@@ -7369,6 +7757,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x7FADA4),
 			(1688, 0x7FADA4),
 			(1689, 0x7FADA4),
+			(1690, 0x7FCDA4),
 		],
 	},
 	Expect {
@@ -7387,6 +7776,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3B763A),
 			(1688, 0x3B765A),
 			(1689, 0x3B7ADA),
+			(1690, 0x3B970A),
 		],
 	},
 	Expect {
@@ -7405,6 +7795,7 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1687, 0x3B7867),
 			(1688, 0x3B7887),
 			(1689, 0x3B7D07),
+			(1690, 0x3B9937),
 		],
 	},
 	Expect {
@@ -7441,6 +7832,7 @@ const APPEARANCE_MANAGER_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7FC150),
 	(1688, 0x7FC150),
 	(1689, 0x7FC150),
+	(1690, 0x7FE150),
 ];
 const MAP_CELL_TO_TURF_SLOT_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7CC208),
@@ -7455,6 +7847,7 @@ const MAP_CELL_TO_TURF_SLOT_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7F8248),
 	(1688, 0x7F8248),
 	(1689, 0x7F8248),
+	(1690, 0x7FA248),
 ];
 const TURF_SLOT_TABLE_RVAS: &[(u32, usize)] = &[
 	(1659, 0x7CC21C),
@@ -7469,6 +7862,7 @@ const TURF_SLOT_TABLE_RVAS: &[(u32, usize)] = &[
 	(1687, 0x7F825C),
 	(1688, 0x7F825C),
 	(1689, 0x7F825C),
+	(1690, 0x7FA25C),
 ];
 const ATOM_CHANGE_COUNTER_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1659, 0xA2),
@@ -7483,6 +7877,7 @@ const ATOM_CHANGE_COUNTER_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1687, 0xA2),
 	(1688, 0xA2),
 	(1689, 0xA2),
+	(1690, 0xA2),
 ];
 // Both client fields move 8 bytes at 1684, with the rest of the client layout.
 const CLIENT_CHANGE_FLAGS_OFFSET_VALUES: &[(u32, usize)] = &[
@@ -7498,6 +7893,7 @@ const CLIENT_CHANGE_FLAGS_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1687, 0x98),
 	(1688, 0x98),
 	(1689, 0x98),
+	(1690, 0x98),
 ];
 const CLIENT_IMAGES_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1659, 0x12C),
@@ -7512,6 +7908,7 @@ const CLIENT_IMAGES_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1687, 0x134),
 	(1688, 0x134),
 	(1689, 0x134),
+	(1690, 0x134),
 ];
 const CLIENT_SCREEN_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1659, 0x32C),
@@ -7526,4 +7923,5 @@ const CLIENT_SCREEN_OFFSET_VALUES: &[(u32, usize)] = &[
 	(1687, 0x334),
 	(1688, 0x334),
 	(1689, 0x334),
+	(1690, 0x334),
 ];

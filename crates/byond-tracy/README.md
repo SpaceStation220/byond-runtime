@@ -207,7 +207,7 @@ Three zones now split it out:
 - These three detours are optional. If one cannot be found, was not verified on
   the running build, or fails to patch, the profiler still loads without it and
   `byond_tracy_status()["skipped_hooks"]` says why. `erase_image_ref` is only
-  verified on 516.1687 to 1689. `erase_ref` and `scan_mem` cover 1659 to 1689.
+  verified on 516.1687 to 1690. `erase_ref` and `scan_mem` cover 1659 to 1690.
 - BYOND leaves `scan_mem` by throwing `GarbageScanFinished` once the last
   reference is found. That is its normal end, so the zone closes as normal. The
   wrappers are built with `/EHs` on MSVC. Without it MSVC emits no cleanup when
@@ -240,14 +240,14 @@ of one rebuild's time (measured 2026-11-26).
 - The rebuild at world load is never recorded, since recording starts at a
   tick.
 - Optional like the hard-delete detours: a miss shows in
-  `byond_tracy_status()["skipped_hooks"]`. Verified 516.1659 to 1689.
+  `byond_tracy_status()["skipped_hooks"]`. Verified 516.1659 to 1690.
 - With [byond-speedups](../byond-speedups/README.md) installed first, the zone times the
   cheaper rebuild. Installed after tracy, its detour on the same function is
   lost when tracy shuts down.
 
 ## Turf slot plots
 
-Linux, 516.1659 to 1689. A turf slot is one record per distinct look a turf has had. Every turf
+Linux, 516.1659 to 1690. A turf slot is one record per distinct look a turf has had. Every turf
 change looks its new look up in a hash with a fixed 1024 buckets, and a dead slot stays in its
 chain until `turf_slot_gc` runs, so chains grow over a round and every lookup walks one. In a
 lighting profile that walk was most of an update's time. While a capture records, this profiler

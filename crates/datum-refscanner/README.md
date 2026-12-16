@@ -1,8 +1,8 @@
 # datum-refscanner
 
 Experimental BYOND 516 refscanner for tgstation hard-delete diagnostics.
-Every table it reads resolves on Windows 516.1669..=1689 and Linux
-516.1659..=1689.
+Every table it reads resolves on Windows 516.1669..=1690 and Linux
+516.1659..=1690.
 Builds and runs on both Windows (`datum_refscanner.dll`) and Linux
 (`libdatum_refscanner.so`); `refscanner.dm` picks the right filename for
 `call_ext()` based on `world.system_type`. The default cargo target is Windows
@@ -17,7 +17,7 @@ The byondcore/libbyond addresses below are **resolved at runtime** by the
 
 - **Scanned by version-bounded signature** (structured disasm off a
   uniquely-signaturable named accessor; verified live on Windows and offline on
-  Linux through 516.1689): `strings`, `obj_type`, `procdefs`, the `client`
+  Linux through 516.1690): `strings`, `obj_type`, `procdefs`, the `client`
   table, and `erase_ref` (the hook target). `erase_ref`'s prologue mask wildcards the
   drifting bytes (the stack frame size on Windows; also the reg-alloc split on
   Linux) and its first five or six bytes, so it resolves uniquely across the
@@ -27,13 +27,13 @@ The byondcore/libbyond addresses below are **resolved at runtime** by the
 - **Scanned by offset-from-anchor**: the datum, atom-A, atom-B, area, image, and
   list tables. These have no accessor to signature, so they derive as a constant
   byte offset from the scanned `obj_type_table` (`Anchor::From` + `Extract::Offset`),
-  guarded at runtime by a `strings`/`procdefs` delta check. Windows 516.1669..=1689
-  (`image`/`list` sit at an older layout on 1659); **Linux 516.1659..=1689** (the
+  guarded at runtime by a `strings`/`procdefs` delta check. Windows 516.1669..=1690
+  (`image`/`list` sit at an older layout on 1659); **Linux 516.1659..=1690** (the
   far slots held their deltas back to 1659 there). The world-state struct is laid
   out in the *opposite* order on Linux (count precedes ptr), so the deltas differ in
   sign and were re-derived from scratch.
-- **Scanned as client struct fields (Windows 516.1669..=1689, Linux
-  516.1659..=1689)**: client `slot_a`, `slot_b`, `world`, and `VarBlock` offsets.
+- **Scanned as client struct fields (Windows 516.1669..=1690, Linux
+  516.1659..=1690)**: client `slot_a`, `slot_b`, `world`, and `VarBlock` offsets.
   The slot recipes anchor on `erase_ref`, arm after the scanned client-table load,
   then extract `[reg+disp]` operands (`esi` on Windows, `ebx` on Linux); `world`/
   `VarBlock` use standalone signatures. Both platforms have a field insertion that
@@ -42,20 +42,20 @@ The byondcore/libbyond addresses below are **resolved at runtime** by the
   0xBC->0xC4), Linux at ~1682 (`slot_b`
   0x6C->0x74, `VarBlock` 0x9C->0xA4, `world` 0x3A4->0x3AC). The extraction indices
   are invariant across the split, so one recipe set spans it.
-- **Scanned by the global-var-loader signature (Windows 516.1669..=1689, Linux
-  516.1659..=1689)**: `global_values`, `variable_names`, and `global_value_count`.
+- **Scanned by the global-var-loader signature (Windows 516.1669..=1690, Linux
+  516.1659..=1690)**: `global_values`, `variable_names`, and `global_value_count`.
   All three anchor on the table loader, which writes them with a byte-identical
   skeleton; one signature resolves all three by operand index. On Windows their
   spacing flips at 1682 so they can't be offset-derived from each other; on Linux
   the layout is the descending mirror (count=gv-8, variable_names=gv-4) with
   constant spacing, but each still reads from code independently.
-- **Scanned by the suspended-procs signature (Windows 516.1669..=1689, Linux
-  516.1659..=1689)**: `suspended_procs` (front/back/buffer), read in one sequence
+- **Scanned by the suspended-procs signature (Windows 516.1669..=1690, Linux
+  516.1659..=1690)**: `suspended_procs` (front/back/buffer), read in one sequence
   inside `proc_mark_ready_and_requeue`; one signature resolves front/buffer by
   operand index and `back` derives as `delta(front, 1)`. That delta is `front+4` on
   Windows and `front-4` on Linux (the descending descriptor) - the per-platform
   `COUNT_DELTA` carries the right sign.
-- **Scanned with the census set (Windows and Linux 516.1659..=1689)**:
+- **Scanned with the census set (Windows and Linux 516.1659..=1690)**:
   `client_wait_table` and its count, both read off the client-wait half of
   `count_running_proc_instances`, with the wait registration's prologue as a
   second, independent match, and `cell_image_tracking_buckets` (the turf
@@ -64,7 +64,7 @@ The byondcore/libbyond addresses below are **resolved at runtime** by the
   or not at all.
 - **Pinned-build fallback** (used only when the running build == 1687 on both
   platforms, logged via `refscanner_get_debug`). Both catalogs are complete
-  on their ranges - Windows 1669..=1689 and Linux 1659..=1689 - so nothing
+  on their ranges - Windows 1669..=1690 and Linux 1659..=1690 - so nothing
   depends on the fallback alone on either platform.
 
 **Partial support.** Resolution is per-table, not all-or-nothing. A table that
@@ -73,7 +73,7 @@ skipped by the scanner (its zeroed base is never dereferenced) - the scan still
 runs for every table that *did* resolve. The one hard requirement is `erase_ref`
 (the hook target): if it's unavailable, `refscanner_init` fails loudly and the
 hook is not installed. Both platforms resolve every table across their full
-ranges (Windows 1669..=1689, Linux 1659..=1689). Most remaining struct-*field* offsets (datum/atom VarBlocks,
+ranges (Windows 1669..=1690, Linux 1659..=1690). Most remaining struct-*field* offsets (datum/atom VarBlocks,
 ExecutionContext, proc instances, entry strides) remain version-bound constants in
 `globals.rs` - those are layout facts, not module addresses. Client layout is the
 exception above because it drifted within the scanned build range on both platforms;
@@ -135,7 +135,7 @@ The scanner covers:
   so a victim held only there used to read "no refs found". Findings report as
   `client #N` with var name `screen` or `images`, and record no near-misses.
   The offsets come from the `client_screen_offset` and `client_images_offset`
-  recipes (1659..=1689).
+  recipes (1659..=1690).
 - turf VarBlocks - see "Turf vars and alists" below
 - **alist entries**, values and keys, walked like list entries - see "Turf
   vars and alists" below

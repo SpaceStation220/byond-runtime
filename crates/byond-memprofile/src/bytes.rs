@@ -455,7 +455,7 @@ pub fn string_table_bytes(live: u64, char_bytes: u64) -> u64 {
 	STRING_ENTRY_BASE * live + char_bytes
 }
 
-/// Real `ExecutionContext` size, Windows 516.1669..=1689 -
+/// Real `ExecutionContext` size, Windows 516.1669..=1690 -
 /// byond-re's execution context layout.
 ///
 /// **This was 164 until 2026-08-07, and 164 was never a measurement.** It came

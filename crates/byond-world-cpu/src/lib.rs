@@ -1,6 +1,6 @@
 //! Makes DM's `world.cpu` and `world.map_cpu` return the newest per-tick sample
 //! instead of BYOND's average of the last 16 ticks: the numbers auxcpu reads,
-//! with no library call per read. 516.1659 to 516.1689 on 32-bit Linux.
+//! with no library call per read. 516.1659 to 516.1690 on 32-bit Linux.
 //!
 //! Loaded standalone, DM calls `byond_world_cpu_init` once. Linked into another
 //! library, that library calls [`install`].

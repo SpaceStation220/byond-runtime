@@ -10,15 +10,15 @@ use byond_scan::{
 /// Table counts sit one slot before their pointers on Linux.
 pub const COUNT_DELTA: isize = -4;
 
-// These deltas were checked across 1659 through 1689. Unlike Windows, image and
+// These deltas were checked across 1659 through 1690. Unlike Windows, image and
 // list keep the same offsets over the full range.
 const BASE_RANGE: VersionRange = VersionRange {
 	min: 1659,
-	max: 1689,
+	max: 1690,
 };
 const DERIVED_RANGE: VersionRange = VersionRange {
 	min: 1659,
-	max: 1689,
+	max: 1690,
 };
 const DATUM_DELTA: isize = 0xD0;
 const ATOM_A_DELTA: isize = 0xE0;
@@ -29,17 +29,17 @@ const LIST_DELTA: isize = 0x1EC;
 
 // A field insertion shifts slot-B, VarBlock, and world by 8 without changing
 // the extraction indices.
-// 1686 through 1689 read the same five values as 1685, from both the primary
+// 1686 through 1690 read the same five values as 1685, from both the primary
 // mask and its second witness.
 const CLIENT_LAYOUT_RANGE: VersionRange = VersionRange {
 	min: 1659,
-	max: 1689,
+	max: 1690,
 };
 
 // Loader operands are count=0, global_values=1, and variable_names=2.
 const GLOBAL_VARS_RANGE: VersionRange = VersionRange {
 	min: 1659,
-	max: 1689,
+	max: 1690,
 };
 const GLOBAL_VARS_SIG: &str = "89 1D ?? ?? ?? ?? 57 E8 ?? ?? ?? ?? 83 C4 10 85 FF 74 08 85 C0 0F \
                                84 ?? ?? ?? ?? 83 EC 0C C1 E3 02 A3 ?? ?? ?? ?? 53 E8 ?? ?? ?? ?? \
@@ -49,7 +49,7 @@ const GLOBAL_VARS_SIG: &str = "89 1D ?? ?? ?? ?? 57 E8 ?? ?? ?? ?? 83 C4 10 85 F
 // back=0, front=1, buffer=2; back is derived as front - 4.
 const SUSPENDED_RANGE: VersionRange = VersionRange {
 	min: 1659,
-	max: 1689,
+	max: 1690,
 };
 const SUSPENDED_SIG: &str = "55 57 89 C7 56 53 83 EC ?? 8B 0D ?? ?? ?? ?? 80 48 04 04 8B A8 8C 00 \
                              00 00 A1 ?? ?? ?? ?? 89 4C 24 ?? 8B 35 ?? ?? ?? ??";
@@ -286,10 +286,10 @@ pub const CATALOG: &[Recipe] = &[
 
 // Linux accessors are ambiguous, so the census recipes use the cell-hash
 // initializer and the tagged assoc-root accessor.
-// 1686 through 1689 read the same four globals from both witnesses.
+// 1686 through 1690 read the same four globals from both witnesses.
 const CENSUS_RANGE: VersionRange = VersionRange {
 	min: 1659,
-	max: 1689,
+	max: 1690,
 };
 
 // Alignment padding makes the entry unstable. In this sizing-loop window, the
@@ -403,7 +403,7 @@ const CLIENT_WAIT_REGISTER_SIG: &str = "55 57 89 C7 56 53 83 EC 4C F3 0F 7E 44 2
 // unchanged.
 const IMAGE_CLEANUP_RANGE: VersionRange = VersionRange {
 	min: 1687,
-	max: 1689,
+	max: 1690,
 };
 
 /// The image cleanup shortcut is intentionally pinned to the builds whose
@@ -451,7 +451,7 @@ const FILTER_HANDLE_GROW_SIG: &str = "8B 15 ?? ?? ?? ?? 83 EC 08 89 D0 89 54 24 
 
 const JIT_RANGE: VersionRange = VersionRange {
 	min: 1659,
-	max: 1689,
+	max: 1690,
 };
 
 // Narrower than JIT_RANGE: GCC compiled the caller-suspension walk differently
@@ -461,7 +461,7 @@ const JIT_RANGE: VersionRange = VersionRange {
 // dmeow is the only consumer and it is pinned to 1687.
 const PENDING_NESTED_RANGE: VersionRange = VersionRange {
 	min: 1669,
-	max: 1689,
+	max: 1690,
 };
 
 // Narrower than JIT_RANGE for the same reason, measured the same way: even the
@@ -470,14 +470,14 @@ const PENDING_NESTED_RANGE: VersionRange = VersionRange {
 // just moving the function. Not chased - dmeow is pinned to 1687.
 const TIME2TEXT_RANGE: VersionRange = VersionRange {
 	min: 1669,
-	max: 1689,
+	max: 1690,
 };
 
 // Narrower than JIT_RANGE: the output function's prologue finds nothing on 1659
 // or 1664. Not chased - dmeow is pinned to 1687.
 const OUTPUT_RANGE: VersionRange = VersionRange {
 	min: 1669,
-	max: 1689,
+	max: 1690,
 };
 
 // The turf-liveness helper behind the inlined atom-liveness ladder. Spans the
@@ -489,6 +489,23 @@ const OUTPUT_RANGE: VersionRange = VersionRange {
 // sibling functions differ from by only two bytes.
 const MAP_CELL_COUNT_SIG: &str = "80 7C 24 04 01 8B 54 24 08 B8 01 00 00 00 74 08 C3 ?? ?? ?? ?? \
                                   ?? ?? ?? 39 15 ?? ?? ?? ?? 0F 97 C0 C3";
+
+// 1690 rewrote the helper with no alignment run: bounds test first, then the
+// tag goes through the tag-to-base-kind table, so every tag whose base kind is
+// turf gets the bounds test, not only tag 1. Same rewrite as Windows.
+const MAP_CELL_COUNT_1690_SIG: &str = "8B 54 24 04 8B 4C 24 08 B8 01 00 00 00 39 0D ?? ?? ?? ?? \
+                                       77 0D 0F B6 D2 80 BA ?? ?? ?? ?? 01 0F 95 C0 C3";
+
+// The two recipes 1690 needed a new mask for. JIT_RANGE carries on past them.
+const JIT_1689_RANGE: VersionRange = VersionRange {
+	min: 1659,
+	max: 1689,
+};
+
+const BUILD_1690: VersionRange = VersionRange {
+	min: 1690,
+	max: 1690,
+};
 
 // The world loader storing `maxx * maxy * maxz`. Same reasoning as the Windows
 // altsig: the primary recognizes the reader, this recognizes the writer. Starts
@@ -533,7 +550,7 @@ pub const JIT_CATALOG: &[Recipe] = &[
 		// unique. dmeow ships against 1687, so the gap costs nothing.
 		versions: VersionRange {
 			min: 1664,
-			max: 1689,
+			max: 1690,
 		},
 		// `istype`'s value-tag filter, the Linux twin of the Windows function
 		// of the same name. GCC emitted it out of line for `ByondValue_IsType`
@@ -556,7 +573,7 @@ pub const JIT_CATALOG: &[Recipe] = &[
 		name: "value_is_icon",
 		versions: VersionRange {
 			min: 1659,
-			max: 1689,
+			max: 1690,
 		},
 		// `isicon`'s predicate, behind opcode 0x28. Unlike the atom checks GCC
 		// kept this one out of line; the IsIcon handler is its only caller. It
@@ -747,10 +764,22 @@ pub const JIT_CATALOG: &[Recipe] = &[
 		// uses two dword stores. The `mov byte [abs], 1` is the first base-less
 		// operand - `[edi+4]` carries a base.
 		name: "dm_exception_pending",
-		versions: JIT_RANGE,
+		versions: JIT_1689_RANGE,
 		anchor: Anchor::Signature(
 			SignatureTreatment::NoOffset,
 			"F3 0F 7E 47 04 C6 05 ?? ?? ?? ?? 01 66 0F D6 05 ?? ?? ?? ??",
+		),
+		hops: &[],
+		extract: Extract::AbsMem(OperandSelect::NthAbsMem(0)),
+	},
+	// 1690 stores the flag before loading the value, from `[eax+4]`. Still the
+	// only site that sets the flag to 1.
+	Recipe {
+		name: "dm_exception_pending",
+		versions: BUILD_1690,
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"C6 05 ?? ?? ?? ?? 01 F3 0F 7E 40 04 66 0F D6 05 ?? ?? ?? ??",
 		),
 		hops: &[],
 		extract: Extract::AbsMem(OperandSelect::NthAbsMem(0)),
@@ -775,11 +804,19 @@ pub const JIT_CATALOG: &[Recipe] = &[
 		// - no table, no slot read. Windows carries the same recipe purely so
 		// the two implementations can be diffed against each other.
 		name: "map_cell_count",
-		versions: JIT_RANGE,
+		versions: JIT_1689_RANGE,
 		anchor: Anchor::Signature(SignatureTreatment::NoOffset, MAP_CELL_COUNT_SIG),
 		hops: &[],
 		// The only base-less operand inside the window: the two `[esp+N]` reads
 		// and the padding `lea esi,[esi+0]` all carry a base register.
+		extract: Extract::AbsMem(OperandSelect::NthAbsMem(0)),
+	},
+	Recipe {
+		name: "map_cell_count",
+		versions: BUILD_1690,
+		anchor: Anchor::Signature(SignatureTreatment::NoOffset, MAP_CELL_COUNT_1690_SIG),
+		hops: &[],
+		// The `cmp [abs], ecx` comes first; the table read carries `edx`.
 		extract: Extract::AbsMem(OperandSelect::NthAbsMem(0)),
 	},
 	Recipe {
@@ -1179,7 +1216,7 @@ pub const JIT_CATALOG: &[Recipe] = &[
 		name: "ext_func_invoke",
 		versions: VersionRange {
 			min: 1689,
-			max: 1689,
+			max: 1690,
 		},
 		anchor: Anchor::Signature(
 			SignatureTreatment::NoOffset,
@@ -1208,15 +1245,14 @@ pub const JIT_CATALOG: &[Recipe] = &[
 		// reach the `ExtFuncRef` that `ext_func_invoke` wants.
 		//
 		// Five instructions long and shaped like every other table accessor, so
-		// this anchors on the `CallExtLoaded` (0x17A) call site inside
-		// `exec_proc` instead. A sibling arm a few hundred bytes earlier - the
-		// arglist form of the same call - makes the same call with the same
-		// kind gate after it; the `mov edx, eax` right after the call is
-		// present in one and not the other.
+		// this anchors on a call site inside `exec_proc` instead: the one that
+		// tests the object's kind against 0Bh and then compares a global
+		// against 1F3h. The two `CallExtLoaded` (0x17A) sites stopped being
+		// tellable apart on 1690, when the arglist one lost its `mov edx, eax`.
 		anchor: Anchor::Signature(
 			SignatureTreatment::OffsetByCall,
-			"E8 ?? ?? ?? ?? 89 C2 83 C4 10 85 C0 74 ?? 83 78 08 0C 0F 84 ?? ?? ?? ?? 83 EC 0C 68 \
-			 ?? ?? ?? ?? E8 ?? ?? ?? ?? C7 04 24",
+			"E8 ?? ?? ?? ?? 83 C4 10 85 C0 74 ?? 83 78 08 0B 0F 84 ?? ?? ?? ?? 81 3D ?? ?? ?? ?? \
+			 F3 01 00 00",
 		),
 		hops: &[],
 		extract: Extract::Entry,
@@ -1364,7 +1400,7 @@ pub const JIT_CATALOG: &[Recipe] = &[
 		// compiles anything.
 		versions: VersionRange {
 			min: 1675,
-			max: 1689,
+			max: 1690,
 		},
 		// `(char *text, int flags)` - strips format codes out of a buffer in
 		// place. `html_encode()` runs it over its result with flags -1. The
@@ -1560,15 +1596,14 @@ pub const JIT_CATALOG: &[Recipe] = &[
 		// one step that raises** - `runtime_error_format("Safety violation:
 		// ...")` - which is why the whole rebuild goes through a catching shim.
 		//
-		// The mask is the double read of the safety-flag global that opens it:
-		// load it, `test`/`je` out when it is zero, `test`/`je` out on a null
-		// path, then compare the same global against 1. The global's address is
-		// wildcarded, the two `lea` displacements are not.
+		// The mask is the opening read of the safety-flag global: load it,
+		// `test`/`je` out when it is zero, `test`/`je` out on a null path, then
+		// the `lea` of the path string's slot. It stops there because 1690
+		// passes the string constructor one more argument.
 		anchor: Anchor::Signature(
 			SignatureTreatment::NoOffset,
 			"55 89 E5 57 56 53 83 EC 4C 8B 0D ?? ?? ?? ?? 8B 75 08 85 C9 0F 84 ?? ?? ?? ?? 85 F6 \
-			 0F 84 ?? ?? ?? ?? 83 EC 08 8D 7D D0 56 57 E8 ?? ?? ?? ?? 83 C4 0C 83 3D ?? ?? ?? ?? \
-			 01",
+			 0F 84 ?? ?? ?? ?? 83 EC ?? 8D 7D D0",
 		),
 		hops: &[],
 		extract: Extract::Entry,
@@ -1611,7 +1646,9 @@ pub const JIT_CATALOG: &[Recipe] = &[
 		// `world.Profile()`, and glibc's `clock()` is a real syscall every
 		// time, so dmeow swaps it for a vdso clock. All four sites are behind
 		// the CPU-profiling flag, so that only costs anything when profiling is
-		// on. Exported, so no byte mask is needed.
+		// on. Exported, so no byte mask is needed. 1690 returns
+		// `{0, tv_nsec / 1000}` of the thread CPU clock instead, which drops
+		// whole seconds (byond-re's reference/version_splits.md).
 		anchor: Anchor::Export(c"_ZN7TimeLib8CpuClockEv"),
 		hops: &[],
 		extract: Extract::Entry,
@@ -1622,10 +1659,10 @@ pub const JIT_CATALOG: &[Recipe] = &[
 		// The string-interpolation formatter behind opcode 0x02, plain cdecl
 		// like Windows. Out of line here too, and its head is distinctive
 		// enough to mask directly: the `0xFFFF` sentinel stored right after
-		// loading a global.
+		// loading a global. 1690 bumps a nesting counter right after it.
 		anchor: Anchor::Signature(
 			SignatureTreatment::NoOffset,
-			"55 89 E5 57 56 53 83 EC 58 8B 75 08 8B 3D ?? ?? ?? ?? C7 45 E4 FF FF 00 00 56",
+			"55 89 E5 57 56 53 83 EC 58 8B 75 08 8B 3D ?? ?? ?? ?? C7 45 E4 FF FF 00 00",
 		),
 		hops: &[],
 		extract: Extract::Entry,
@@ -1971,11 +2008,11 @@ pub const JIT_CATALOG: &[Recipe] = &[
 // at 1669.
 const ITER_LOOP_RANGE: VersionRange = VersionRange {
 	min: 1659,
-	max: 1689,
+	max: 1690,
 };
 const ITER_LOOP_LATE_RANGE: VersionRange = VersionRange {
 	min: 1684,
-	max: 1689,
+	max: 1690,
 };
 
 // The argument setup of IterLoad's kind-19 case and its `block_list_build`
@@ -2013,7 +2050,7 @@ const ORANGE_WRAPPER_SIG: &str = "55 57 56 53 83 EC 1C F3 0F 7E 44 24 30 8B 5C 2
 // are `hearers` and `viewers`: each pair differs only in which body it jumps
 // into. So these four keep the low two bytes of that jump's distance, which is
 // how far the wrapper sits from its body: the same on every local build,
-// 1659-1689. If a build moves a wrapper, its mask stops matching.
+// 1659-1690. If a build moves a wrapper, its mask stops matching.
 const OHEARERS_WRAPPER_SIG: &str =
 	"55 57 56 53 83 EC 1C 8B 5C 24 38 8B 74 24 40 8B 7C 24 44 8B 6C 24 48 8B 44 24 30 8B 54 24 34 \
 	 89 5C 24 0C 8B 4C 24 4C 8B 5C 24 3C 89 7C 24 38 89 6C 24 3C 89 4C 24 40 8B 4C 24 0C 89 74 24 \
@@ -2038,7 +2075,7 @@ const VIEWERS_WRAPPER_SIG: &str = "55 57 56 53 83 EC 1C 8B 44 24 30 8B 54 24 34 
 // value_is_list; the real length function has its own recipe below.
 const LIST_OPS_RANGE: VersionRange = VersionRange {
 	min: 1659,
-	max: 1689,
+	max: 1690,
 };
 
 /// List-operator helpers. Chain after [`CATALOG`]. Consumers keep them optional
@@ -2116,7 +2153,7 @@ pub const LIST_OPS_CATALOG: &[Recipe] = &[
 		name: "list_intersect",
 		versions: VersionRange {
 			min: 1675,
-			max: 1689,
+			max: 1690,
 		},
 		anchor: Anchor::Signature(
 			SignatureTreatment::NoOffset,
@@ -2210,7 +2247,7 @@ pub const LIST_OPS_CATALOG: &[Recipe] = &[
 		// 1659..=1669 open with a different frame, and nothing here runs there.
 		versions: VersionRange {
 			min: 1675,
-			max: 1689,
+			max: 1690,
 		},
 		// One item of `L.RemoveAll(...)`: regparm(2), eax/edx = the list Value,
 		// the item Value on the stack, count in eax. both Values go through
@@ -2244,7 +2281,7 @@ pub const LIST_OPS_CATALOG: &[Recipe] = &[
 
 const TRACY_RANGE: VersionRange = VersionRange {
 	min: 1659,
-	max: 1689,
+	max: 1690,
 };
 
 const TURF_SLOT_GC_SIG: &str = "57 56 53 80 7C 24 10 00 0F 84 ?? ?? ?? ?? 8B 1D ?? ?? ?? ?? A1 ?? \
@@ -2434,7 +2471,7 @@ const SPEEDUPS_RANGE: VersionRange = VersionRange {
 // shares with the recorder and the JIT cover these builds too.
 const TURF_SLOT_PROBE_RANGE: VersionRange = VersionRange {
 	min: 1659,
-	max: 1689,
+	max: 1690,
 };
 
 // world.cpu and world.map_cpu: the two 16-sample rings `server_tick` averages
@@ -2443,7 +2480,7 @@ const TURF_SLOT_PROBE_RANGE: VersionRange = VersionRange {
 // 1659 like the rest of the catalog.
 const CPU_RANGE: VersionRange = VersionRange {
 	min: 1659,
-	max: 1689,
+	max: 1690,
 };
 
 // the post-send sample, from the index store through the `world.map_cpu`
@@ -2527,7 +2564,7 @@ pub const SPEEDUPS_CATALOG: &[Recipe] = &[
 		// `u32 (map, name, depth, flag)` that binary-searches the map's sorted
 		// 12-byte entries and answers with the override at `depth`, or 0xFFFF.
 		// The patch moves its callers and replaces its search, so it has to be
-		// this exact code. Unique on every local Linux build 1659..=1689; the
+		// this exact code. Unique on every local Linux build 1659..=1690; the
 		// range stays 1687 because the callers were read there.
 		anchor: Anchor::Signature(
 			SignatureTreatment::NoOffset,
@@ -3022,7 +3059,7 @@ const RUNTIME_ERROR_SIG: &str = "55 89 E5 56 53 83 EC ?? 8B 15 ?? ?? ?? ?? 85 D2
 // core catalog implicitly.
 const AUXTOOLS_RANGE: VersionRange = VersionRange {
 	min: 1659,
-	max: 1689,
+	max: 1690,
 };
 const SET_ASSOC_1659_RANGE: VersionRange = VersionRange {
 	min: 1659,
@@ -3030,7 +3067,7 @@ const SET_ASSOC_1659_RANGE: VersionRange = VersionRange {
 };
 const SET_ASSOC_1664_RANGE: VersionRange = VersionRange {
 	min: 1664,
-	max: 1689,
+	max: 1690,
 };
 const REMOVE_LEGACY_RANGE: VersionRange = VersionRange {
 	min: 1659,
@@ -3038,7 +3075,7 @@ const REMOVE_LEGACY_RANGE: VersionRange = VersionRange {
 };
 const REMOVE_1675_RANGE: VersionRange = VersionRange {
 	min: 1675,
-	max: 1689,
+	max: 1690,
 };
 
 /// auxtools recipes. Chain after [`CATALOG`].
@@ -3284,7 +3321,7 @@ pub const AUXTOOLS_CATALOG: &[Recipe] = &[
 		// eax holds the hidden Value return buffer, edx the tag, ecx the data,
 		// and the variable-name id arrives on the stack. Only the two short
 		// branch distances are wildcarded - the rest is byte-identical
-		// 1659..=1689.
+		// 1659..=1690.
 		anchor: Anchor::Signature(
 			SignatureTreatment::NoOffset,
 			"55 57 56 53 83 EC 2C 89 44 24 04 89 D0 89 CA 89 D7 89 C1 3C 31 76 ?? 8D 71 BE 89 F3 \
@@ -3311,7 +3348,7 @@ pub const AUXTOOLS_CATALOG: &[Recipe] = &[
 
 const RECORDER_RANGE: VersionRange = VersionRange {
 	min: 1659,
-	max: 1689,
+	max: 1690,
 };
 
 // clients_flag_screen_atom_changed: the client lookup returns in EAX and is
@@ -3707,7 +3744,7 @@ const CLIENT_VARBLOCK_RANGE_EARLY: VersionRange = VersionRange {
 };
 const CLIENT_VARBLOCK_RANGE_LATE: VersionRange = VersionRange {
 	min: 1679,
-	max: 1689,
+	max: 1690,
 };
 const CLIENT_SCAN_VARBLOCK_SIG: &str = "83 EC 0C 57 E8 ?? ?? ?? ?? 83 C4 10 89 C3 85 C0 0F 84 ?? \
                                         ?? ?? ?? 8B ?? ?? ?? ?? ?? 0F B7 ?? ?? ?? ?? ??";

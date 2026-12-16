@@ -26,7 +26,7 @@ DreamDaemon speed patches that have nothing to do with compiling procs, all on
 Each one installs on its own and has its own switch.
 
 It also carries one probe that patches nothing: `byond_speedups_turf_slots` reads how long the
-chains of BYOND's turf slot hash are, on Linux 516.1659 to 516.1689.
+chains of BYOND's turf slot hash are, on Linux 516.1659 to 516.1690.
 
 ## The string tree rebuild
 
@@ -365,7 +365,7 @@ since the new frame comes fresh from `new`. Read in IDA on 1687. dmfast claims `
 
 - **Only 516.1687 Linux.** The recipe matches the whole loop body from the block the jump goes to
   through the holder compare, so the jump distance holds or the patch refuses. The same mask is
-  unique on every local Linux build from 516.1664 to 516.1689 and missing on 516.1659, but only
+  unique on every local Linux build from 516.1664 to 516.1690 and missing on 516.1659, but only
   1687's code was read.
 - **Written while the game runs, and not atomically.** Install during init.
 - **Proven in a test world, not a round.**
@@ -411,7 +411,7 @@ would have resolved before.
 ### What it does not cover
 
 - **Only 516.1687 Linux.** The recipe's mask is the whole function and is unique on every local
-  Linux build from 1659 to 1689, but the four callers and what each one keeps in registers were
+  Linux build from 1659 to 1690, but the four callers and what each one keeps in registers were
   read on 1687 only.
 - **A Rust function may clobber more registers than BYOND's.** The stock function touches only
   `eax`, `ecx` and `edx`. At three sites nothing follows the call but a return or the tail jump.
@@ -515,7 +515,7 @@ it on purpose, not every tick, and only from the game thread: BYOND changes thes
 without a lock.
 
 Not tied to 516.1687 like the patches: it writes nothing, and its four addresses come from
-recipes checked on every local Linux build from 1659 to 1689. The bucket array's recipe matches
+recipes checked on every local Linux build from 1659 to 1690. The bucket array's recipe matches
 the bucket mask (`0x3FF`) and the chain link offset (`+0x14`), so a build that changes either
 makes the probe return an error rather than read the wrong thing. Windows has no probe; its
 record layout and hash were never read.

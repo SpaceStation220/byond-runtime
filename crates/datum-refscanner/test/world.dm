@@ -8,8 +8,8 @@
 		del(src)
 		return
 
-	// Both catalogs are complete on Windows 516.1669..=1689 and Linux
-	// 516.1659..=1689 (crates/datum-refscanner/README.md), so incomplete
+	// Both catalogs are complete on Windows 516.1669..=1690 and Linux
+	// 516.1659..=1690 (crates/datum-refscanner/README.md), so incomplete
 	// coverage here means a real regression, not an expected partial build.
 	var/list/coverage = refscanner_coverage()
 	if(!coverage || !coverage["complete"])

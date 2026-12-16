@@ -475,7 +475,7 @@ whether the two arithmetics happen to differ.
 ## Version support
 
 Instance counts and typepaths work wherever `byond_scan` resolves the tables -
-Windows 516.1669..=1689, Linux 516.1659..=1689. The turf and alist census
+Windows 516.1669..=1690, Linux 516.1659..=1690. The turf and alist census
 globals cover the same ranges.
 
 **Byte reporting works on both platforms.** Instance offsets are not

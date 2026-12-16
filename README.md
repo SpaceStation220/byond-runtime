@@ -11,7 +11,7 @@ runtime, so one build works across BYOND versions.
 | [`datum-refscanner`](crates/datum-refscanner/README.md) | Finds what still holds a reference to a datum, before or after a hard delete |
 | [`byond-speedups`](crates/byond-speedups/README.md) | DreamDaemon speed patches for 516.1687 Linux, plus a guard against players dropped with "Sequence number N expected but 42 received" |
 | [`byond-tracy`](crates/byond-tracy/README.md) | A proc-level profiler that records `.utracy` captures for [rtracy3](https://github.com/auxtools/rtracy3) to replay into Tracy |
-| [`byond-world-cpu`](crates/byond-world-cpu/README.md) | Makes `world.cpu` and `world.map_cpu` return the newest per-tick sample instead of a 16-tick average, on 516.1659 to 516.1689 Linux |
+| [`byond-world-cpu`](crates/byond-world-cpu/README.md) | Makes `world.cpu` and `world.map_cpu` return the newest per-tick sample instead of a 16-tick average, on 516.1659 to 516.1690 Linux |
 
 Everything is 32-bit x86, like BYOND itself: `i686-pc-windows-msvc` and
 `i686-unknown-linux-gnu`. `.cargo/config.toml` makes Windows the default target.

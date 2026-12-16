@@ -1,5 +1,5 @@
 param(
-	# The scanner's recipe catalogs cover Windows 516.1669..=1689; pass a
+	# The scanner's recipe catalogs cover Windows 516.1669..=1690; pass a
 	# specific build's tools to test against it.
 	[string]$DmPath = 'C:\Program Files (x86)\BYOND\bin\dm.exe',
 	[string]$DdPath = 'C:\Program Files (x86)\BYOND\bin\dd.exe',
