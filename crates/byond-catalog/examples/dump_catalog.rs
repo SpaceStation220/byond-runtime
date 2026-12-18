@@ -48,6 +48,7 @@ fn render() -> String {
 			windows::LIST_OPS_CATALOG,
 			windows::TYPE_PREDICATE_CATALOG,
 			windows::TRACY_CATALOG,
+			windows::SPEEDUPS_CATALOG,
 			windows::AUXTOOLS_CATALOG,
 			windows::RECORDER_CATALOG,
 		],

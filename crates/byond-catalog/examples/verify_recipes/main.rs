@@ -65,6 +65,7 @@ fn main() {
 				.chain(windows::LIST_OPS_CATALOG)
 				.chain(windows::TYPE_PREDICATE_CATALOG)
 				.chain(windows::TRACY_CATALOG)
+				.chain(windows::SPEEDUPS_CATALOG)
 				.chain(windows::AUXTOOLS_CATALOG)
 				.chain(windows::RECORDER_CATALOG)
 				.chain(windows::VERIFY_EXTRA)

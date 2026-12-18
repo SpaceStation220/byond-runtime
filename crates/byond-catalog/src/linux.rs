@@ -2483,6 +2483,13 @@ const CPU_RANGE: VersionRange = VersionRange {
 	max: 1690,
 };
 
+// Built-in pathfinder (`step_to`, `get_step_to`, `get_steps_to`, `walk_to`).
+// Same prologue across 1659..=1690 apart from the frame size moving at 1679.
+const PATHFIND_RANGE: VersionRange = VersionRange {
+	min: 1659,
+	max: 1690,
+};
+
 // the post-send sample, from the index store through the `world.map_cpu`
 // store. memory operands in order: cpu_index=0, cpu_value_sum=1,
 // cpu_value_table=2 (sum and table again at 3 and 4, then a constant at 5),
@@ -3034,6 +3041,21 @@ pub const SPEEDUPS_CATALOG: &[Recipe] = &[
 		),
 		hops: &[],
 		extract: Extract::Offset(16),
+	},
+	Recipe {
+		name: "pathfind_step_dir",
+		versions: PATHFIND_RANGE,
+		// Built-in pathfinder behind `step_to`, `get_step_to`, `get_steps_to`
+		// and `walk_to`: plain cdecl `(this, ref, trg, min, speed, out_dirs)`.
+		// Only the local frame size (`0x3AC` -> `0x3BC` at 1679) moves across
+		// 1659..=1690; matches `step_to`'s second call on every build.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 89 E5 57 56 53 81 EC ?? 03 00 00 F3 0F 7E 45 0C 8B 4D 24 C6 85 ?? ?? ?? ?? 00 8B \
+			 75 1C 0F 29 85 ?? ?? ?? ??",
+		),
+		hops: &[],
+		extract: Extract::Entry,
 	},
 ];
 

@@ -3383,6 +3383,25 @@ pub const EXPECT_WINDOWS: &[Expect] = &[
 		kind: ExpectKind::Rva,
 		expected: WIN_CELL_IMAGE_TRACKING_BUCKETS_RVAS,
 	},
+	Expect {
+		name: "pathfind_step_dir",
+		kind: ExpectKind::Rva,
+		expected: &[
+			(1659, 0x22ABF0),
+			(1669, 0x22E5F0),
+			(1673, 0x22E6B0),
+			(1674, 0x22E440),
+			(1679, 0x22E350),
+			(1682, 0x22E770),
+			(1684, 0x22EA80),
+			(1685, 0x22EAB0),
+			(1686, 0x22EE40),
+			(1687, 0x22F060),
+			(1688, 0x22F060),
+			(1689, 0x22F3B0),
+			(1690, 0x22FAD0),
+		],
+	},
 ];
 
 // The flick and changed-cell rows were harvested 2026-10-26; the 1687 rows
@@ -7812,6 +7831,25 @@ pub const EXPECT_LINUX: &[Expect] = &[
 		name: "presend_cpu_average_via_post",
 		kind: ExpectKind::Rva,
 		expected: LIN_PRESEND_CPU_AVERAGE_RVAS,
+	},
+	Expect {
+		name: "pathfind_step_dir",
+		kind: ExpectKind::Rva,
+		expected: &[
+			(1659, 0x428800),
+			(1664, 0x42DD50),
+			(1669, 0x432E80),
+			(1675, 0x4347D0),
+			(1679, 0x4342B0),
+			(1681, 0x434000),
+			(1684, 0x434390),
+			(1685, 0x434510),
+			(1686, 0x434AA0),
+			(1687, 0x434AF0),
+			(1688, 0x434B10),
+			(1689, 0x4354F0),
+			(1690, 0x437010),
+		],
 	},
 ];
 

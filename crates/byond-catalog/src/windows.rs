@@ -2001,6 +2001,23 @@ const PROCDEF_ACCESSOR_SIG: &str =
 const STRING_ACCESSOR_SIG: &str =
 	"55 8B EC 8B 4D 08 3B 0D ?? ?? ?? ?? 73 ?? A1 ?? ?? ?? ?? 8B 04 88 85 C0 0F 85";
 
+/// byond-speedups' targets on Windows.
+pub const SPEEDUPS_CATALOG: &[Recipe] = &[Recipe {
+	name: "pathfind_step_dir",
+	versions: MOVEMENT_RANGE,
+	// Built-in pathfinder behind `step_to`, `get_step_to`, `get_steps_to` and
+	// `walk_to`: thiscall, callee pops 28 (`this` in ecx, then ref, trg, min,
+	// speed, out_dirs). Matches `step_to`'s second call on every build.
+	anchor: Anchor::Signature(
+		SignatureTreatment::NoOffset,
+		"55 8B EC 6A FF 68 ?? ?? ?? ?? 64 A1 00 00 00 00 50 81 EC ?? ?? 00 00 A1 ?? ?? ?? ?? 33 \
+		 C5 89 45 F0 56 57 50 8D 45 F4 64 A3 00 00 00 00 89 8D ?? ?? ?? ?? 8B 75 20 89 B5 ?? ?? \
+		 ?? ?? C6 85 ?? ?? ?? ?? 00",
+	),
+	hops: &[],
+	extract: Extract::Entry,
+}];
+
 /// auxtools recipes. Chain after [`CATALOG`].
 pub const AUXTOOLS_CATALOG: &[Recipe] = &[
 	Recipe {
