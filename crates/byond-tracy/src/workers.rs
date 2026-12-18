@@ -378,7 +378,9 @@ pub(crate) extern "C" fn byond_tracy_erase_begin(loc: u32) -> u64 {
 		15 => EngineLoc::RebalanceStrings,
 		22 => EngineLoc::TurfSlotGc,
 		23 => EngineLoc::PathfindStepDir,
-		_ => unreachable!("erase wrappers only send engine locations 12 through 15, 22 and 23"),
+		28 => EngineLoc::JsonEncode,
+		29 => EngineLoc::JsonDecode,
+		_ => unreachable!("erase wrappers only send engine locations 12..=15, 22, 23, 28 and 29"),
 	};
 	match begin(Loc::Engine(loc), ZoneKind::Engine) {
 		Token::Off => 0,

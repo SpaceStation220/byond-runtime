@@ -28,9 +28,13 @@ unsafe extern "C" {
 	static mut byond_tracy_erase_ref_original: *const c_void;
 	static mut byond_tracy_erase_image_ref_original: *const c_void;
 	static mut byond_tracy_scan_mem_original: *const c_void;
+	static mut byond_tracy_json_encode_original: *const c_void;
+	static mut byond_tracy_json_decode_original: *const c_void;
 	fn byond_tracy_erase_ref_hook();
 	fn byond_tracy_erase_image_ref_hook();
 	fn byond_tracy_scan_mem_hook();
+	fn byond_tracy_json_encode_hook();
+	fn byond_tracy_json_decode_hook();
 }
 
 #[cfg(target_os = "windows")]
@@ -163,6 +167,37 @@ fn install_erasure(module: &Module, build: (u32, u32)) -> (Vec<RawDetour>, Vec<S
 	let mut skipped = Vec::new();
 	for (name, address, hook, original) in targets {
 		match address.and_then(|address| detour(name, address, hook, original)) {
+			Ok(detour) => detours.push(detour),
+			Err(err) => skipped.push(err),
+		}
+	}
+	(detours, skipped)
+}
+
+/// Optional: `json_encode` and `json_decode` zones on both platforms.
+fn install_json(module: &Module, build: (u32, u32)) -> (Vec<RawDetour>, Vec<String>) {
+	#[cfg(target_os = "windows")]
+	let (encode_name, decode_name) = ("json_encode_value", "json_decode_text");
+	#[cfg(not(target_os = "windows"))]
+	let (encode_name, decode_name) = ("json_encode_write_value", "json_parse_value");
+	let targets = [
+		(
+			encode_name,
+			byond_tracy_json_encode_hook as *const (),
+			&raw mut byond_tracy_json_encode_original,
+		),
+		(
+			decode_name,
+			byond_tracy_json_decode_hook as *const (),
+			&raw mut byond_tracy_json_decode_original,
+		),
+	];
+	let mut detours = Vec::new();
+	let mut skipped = Vec::new();
+	for (name, hook, original) in targets {
+		match resolve(module, build, name, |_| None)
+			.and_then(|address| detour(name, address, hook, original))
+		{
 			Ok(detour) => detours.push(detour),
 			Err(err) => skipped.push(err),
 		}
@@ -320,11 +355,13 @@ pub(crate) fn install() -> Result<(), String> {
 	for ((name, hook, original), address) in targets.into_iter().zip(addresses) {
 		detours.push(detour(name, address, hook, original)?);
 	}
-	let (erasure_detours, skipped) = install_erasure(&module, build);
+	let (erasure_detours, mut skipped) = install_erasure(&module, build);
 	detours.extend(erasure_detours);
+	let (json_detours, json_skipped) = install_json(&module, build);
+	detours.extend(json_detours);
+	skipped.extend(json_skipped);
 	#[cfg(target_os = "linux")]
 	let skipped = {
-		let mut skipped = skipped;
 		match install_rebalance_strings(&module, build) {
 			Ok(detour) => detours.push(detour),
 			Err(err) => skipped.push(err),

@@ -272,6 +272,8 @@ impl Records {
 					Loc::Engine(EngineLoc::PathfindTileCheck) => 25,
 					Loc::Engine(EngineLoc::PathfindPixelScan) => 26,
 					Loc::Engine(EngineLoc::PathfindFallback) => 27,
+					Loc::Engine(EngineLoc::JsonEncode) => 28,
+					Loc::Engine(EngineLoc::JsonDecode) => 29,
 				};
 				let kind = match kind {
 					ZoneKind::Interpreted => 0,

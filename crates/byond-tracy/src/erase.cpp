@@ -12,6 +12,8 @@ extern "C" {
 	void *byond_tracy_erase_ref_original = nullptr;
 	void *byond_tracy_erase_image_ref_original = nullptr;
 	void *byond_tracy_scan_mem_original = nullptr;
+	void *byond_tracy_json_encode_original = nullptr;
+	void *byond_tracy_json_decode_original = nullptr;
 #ifndef _WIN32
 	void *byond_tracy_rebalance_strings_original = nullptr;
 	void *byond_tracy_turf_slot_gc_original = nullptr;
@@ -25,6 +27,8 @@ extern "C" {
 static const uint32_t LOC_ERASE_REF = 12;
 static const uint32_t LOC_ERASE_IMAGE_REF = 13;
 static const uint32_t LOC_SCAN_MEM = 14;
+static const uint32_t LOC_JSON_ENCODE = 28;
+static const uint32_t LOC_JSON_DECODE = 29;
 #ifndef _WIN32
 static const uint32_t LOC_REBALANCE_STRINGS = 15;
 static const uint32_t LOC_TURF_SLOT_GC = 22;
@@ -110,5 +114,45 @@ extern "C" int32_t byond_tracy_pathfind_step_dir_hook(
 	EraseZone zone(LOC_PATHFIND_STEP_DIR, true);
 	return reinterpret_cast<PathfindStepDirFn>(byond_tracy_pathfind_step_dir_original)(
 		this_ptr, ref_tag, ref_data, trg_tag, trg_data, min_tiles, speed_bits, out_dirs);
+}
+
+// On Linux GCC inlined the outer wrappers into `exec_proc`, so we hook the
+// recursive halves and open a zone only at `depth == 0`.
+using JsonEncodeWriteFn = void (*)(void *, uint32_t, uint32_t, int32_t);
+extern "C" void byond_tracy_json_encode_hook(
+	void *state, uint32_t tag, uint32_t data, int32_t depth) {
+	if (depth != 0) {
+		reinterpret_cast<JsonEncodeWriteFn>(byond_tracy_json_encode_original)(
+			state, tag, data, depth);
+		return;
+	}
+	EraseZone zone(LOC_JSON_ENCODE, true);
+	reinterpret_cast<JsonEncodeWriteFn>(byond_tracy_json_encode_original)(
+		state, tag, data, depth);
+}
+
+using JsonParseValueFn = bool (*)(void *, void *, int32_t);
+extern "C" bool byond_tracy_json_decode_hook(void *state, void *out, int32_t depth) {
+	if (depth != 0) {
+		return reinterpret_cast<JsonParseValueFn>(byond_tracy_json_decode_original)(
+			state, out, depth);
+	}
+	EraseZone zone(LOC_JSON_DECODE, true);
+	return reinterpret_cast<JsonParseValueFn>(byond_tracy_json_decode_original)(
+		state, out, depth);
+}
+#else
+// On Windows the non-recursive top-level builtins are out-of-line cdecl functions
+// returning an 8-byte Value in `edx:eax`.
+using JsonEncodeValueFn = uint64_t (*)(uint32_t, uint32_t, uint32_t);
+extern "C" uint64_t byond_tracy_json_encode_hook(uint32_t tag, uint32_t data, uint32_t flags) {
+	EraseZone zone(LOC_JSON_ENCODE, true);
+	return reinterpret_cast<JsonEncodeValueFn>(byond_tracy_json_encode_original)(tag, data, flags);
+}
+
+using JsonDecodeTextFn = uint64_t (*)(const char *, int32_t);
+extern "C" uint64_t byond_tracy_json_decode_hook(const char *text, int32_t flags) {
+	EraseZone zone(LOC_JSON_DECODE, true);
+	return reinterpret_cast<JsonDecodeTextFn>(byond_tracy_json_decode_original)(text, flags);
 }
 #endif

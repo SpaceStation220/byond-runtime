@@ -59,6 +59,9 @@ pub enum EngineLoc {
 	PathfindTileCheck,
 	PathfindPixelScan,
 	PathfindFallback,
+	/// BYOND's `json_encode` and `json_decode` builtins.
+	JsonEncode,
+	JsonDecode,
 	/// The replay recorder's per-tick work and its parts. The recorder is a
 	/// separate library that opens these through `byond_tracy_replay_begin`.
 	ReplayTick,
