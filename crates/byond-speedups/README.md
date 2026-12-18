@@ -20,6 +20,8 @@ DreamDaemon speed patches that have nothing to do with compiling procs, all on
   parents (dmfast's `procshare`, which dmfast measured at about 475 MB less memory on tgstation);
 - icon copies that share each source frame's pixels without first making and freeing a zeroed
   buffer per frame (dmfast's `iconcopy`, here with no call or stub left in the loop);
+- a flat tile-grid A* replacement for BYOND's built-in pathfinder (`pathfind_step_dir`, backing
+  `step_to`, `get_step_to`, `get_steps_to`, and `walk_to`);
 - not a speedup: a guard against innocent players being dropped with "Sequence number N
   expected but 42 received" (a rewrite of dmfast's `hubsock` that covers more sites).
 

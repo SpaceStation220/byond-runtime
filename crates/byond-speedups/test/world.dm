@@ -19,6 +19,9 @@
 #define DEFAULT_STRING_COUNT 200000
 #define REBOOT_MARKER "speedups_reboot.txt"
 
+/world
+	view = 7
+
 /datum/speedups_probe
 	var/stored = 5
 	var/held
@@ -298,6 +301,55 @@
 			return text2num(parts[2])
 	return null
 
+/turf/speedups_wall
+	density = 1
+
+/turf/speedups_open
+	density = 0
+
+/mob/speedups_pf_dense
+	density = 1
+
+/mob/speedups_pf_nondense
+	density = 0
+
+/mob/speedups_pf_pixel
+	density = 1
+	step_size = 8
+
+/proc/speedups_pathfind()
+	var/z = world.maxz + 1
+	world.maxz = z
+	for(var/x in 1 to 20)
+		for(var/y in 1 to 20)
+			new /turf/speedups_open(locate(x, y, z))
+	var/list/rows = list()
+	var/mob/speedups_pf_dense/M = new(locate(3, 10, z))
+	var/turf/T = locate(8, 10, z)
+	for(var/m in list(0, 1, 3, 5, 32768))
+		rows += "pf_min_[m]=[get_step_to(M, T, m) ? 1 : 0]/[length(get_steps_to(M, T, m))]"
+	// Wall with a gap at y=13
+	for(var/y in 1 to 20)
+		if(y != 13)
+			new /turf/speedups_wall(locate(6, y, z))
+	rows += "pf_gap=[get_step_to(M, T, 0) ? 1 : 0]/[length(get_steps_to(M, T, 0))]"
+	// Non-dense mob walks straight through the wall
+	var/mob/speedups_pf_nondense/ND = new(locate(3, 10, z))
+	rows += "pf_nondense=[length(get_steps_to(ND, T, 0))]"
+	del(ND)
+	// Seal the gap completely: unreachable fallback still steps up to the wall
+	new /turf/speedups_wall(locate(6, 13, z))
+	rows += "pf_sealed=[get_step_to(M, T, 0) ? 1 : 0]/[length(get_steps_to(M, T, 0))]"
+	// Pixel mover falls back to stock
+	var/mob/speedups_pf_pixel/PM = new(locate(3, 10, z))
+	rows += "pf_pixel=[get_step_to(PM, T, 0) ? 1 : 0]/[length(get_steps_to(PM, T, 0))]"
+	del(PM)
+	// step_to on open tile
+	var/ok = step_to(M, locate(5, 10, z), 0)
+	rows += "pf_step=[ok]/[M.x]/[M.y]"
+	del(M)
+	return jointext(rows, ";")
+
 /proc/speedups_fallbacks(stats)
 	var/total = 0
 	for(var/reason in list("bad_sentinel", "bad_id", "dead_node", "cap_hit", "null_text", "not_increasing", "count_mismatch", "no_walk"))
@@ -340,12 +392,13 @@
 	var/turf_vars = speedups_turf_vars()
 	var/proc_names = speedups_proc_names()
 	var/icons = speedups_icon_copies()
+	var/pathfind = speedups_pathfind()
 
 	var/stats = call_ext(speedups_dll(), "byond_speedups_stats")()
 	world.log << "SPEEDUPS_TEST_MODE: [mode]"
 	world.log << "SPEEDUPS_TEST_STATS: [stats]"
 	world.log << "SPEEDUPS_TEST_LOOKUPS: [count] strings, [misses] not found again"
-	world.log << "SPEEDUPS_TEST_DIGEST: [speedups_digest()];[views];[turf_vars];[proc_names];[icons]"
+	world.log << "SPEEDUPS_TEST_DIGEST: [speedups_digest()];[views];[turf_vars];[proc_names];[icons];[pathfind]"
 
 	var/failures = 0
 	failures += speedups_expect(misses == 0, "[misses] of [count] strings were not found again")
@@ -388,6 +441,15 @@
 		if(mode == "check")
 			failures += speedups_expect(speedups_stat(stats, "proc_name_lookup_checked") > 0, "no proc name lookup was checked")
 	failures += speedups_procshare_stats(mode, stats)
+	if(mode != "off")
+		failures += speedups_expect(speedups_stat(stats, "pathfind_fast") > 0, "no pathfind call took the fast path")
+		failures += speedups_expect(speedups_stat(stats, "pathfind_fallback_pixel") > 0, "pixel mover did not fall back to stock")
+		failures += speedups_expect(speedups_stat(stats, "pathfind_check_mismatched") == 0, "pathfind disagreed with BYOND's")
+		if(mode == "check")
+			failures += speedups_expect(speedups_stat(stats, "pathfind_check_matched") > 0, "no pathfind call was checked")
+	failures += speedups_expect(findtext(pathfind, "pf_min_0=1/5"), "pathfind open path wrong: [pathfind]")
+	failures += speedups_expect(findtext(pathfind, "pf_nondense=5"), "pathfind non-dense path wrong: [pathfind]")
+	failures += speedups_expect(findtext(pathfind, "pf_step=1/4/10"), "pathfind step_to wrong: [pathfind]")
 	failures += speedups_turf_slots()
 	var/rebuilds = speedups_stat(stats, "rebuilds")
 	switch(mode)

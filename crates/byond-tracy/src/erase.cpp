@@ -15,6 +15,7 @@ extern "C" {
 #ifndef _WIN32
 	void *byond_tracy_rebalance_strings_original = nullptr;
 	void *byond_tracy_turf_slot_gc_original = nullptr;
+	void *byond_tracy_pathfind_step_dir_original = nullptr;
 	uint32_t byond_tracy_turf_slot_gc_tick();
 	void byond_tracy_turf_slot_gc_ran();
 #endif
@@ -27,6 +28,7 @@ static const uint32_t LOC_SCAN_MEM = 14;
 #ifndef _WIN32
 static const uint32_t LOC_REBALANCE_STRINGS = 15;
 static const uint32_t LOC_TURF_SLOT_GC = 22;
+static const uint32_t LOC_PATHFIND_STEP_DIR = 23;
 #endif
 
 struct EraseZone {
@@ -91,5 +93,22 @@ extern "C" void byond_tracy_turf_slot_gc_hook(uint32_t when) {
 	if (byond_tracy_turf_slot_gc_tick() != before) {
 		byond_tracy_turf_slot_gc_ran();
 	}
+}
+
+// Plain cdecl: `(this, ref.tag, ref.data, trg.tag, trg.data, min, speed, out_dirs)`.
+using PathfindStepDirFn = int32_t (*)(
+	uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t, uint32_t);
+extern "C" int32_t byond_tracy_pathfind_step_dir_hook(
+	uint32_t this_ptr,
+	uint32_t ref_tag,
+	uint32_t ref_data,
+	uint32_t trg_tag,
+	uint32_t trg_data,
+	uint32_t min_tiles,
+	uint32_t speed_bits,
+	uint32_t out_dirs) {
+	EraseZone zone(LOC_PATHFIND_STEP_DIR, true);
+	return reinterpret_cast<PathfindStepDirFn>(byond_tracy_pathfind_step_dir_original)(
+		this_ptr, ref_tag, ref_data, trg_tag, trg_data, min_tiles, speed_bits, out_dirs);
 }
 #endif

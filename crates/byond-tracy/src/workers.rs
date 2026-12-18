@@ -377,13 +377,40 @@ pub(crate) extern "C" fn byond_tracy_erase_begin(loc: u32) -> u64 {
 		14 => EngineLoc::ScanMem,
 		15 => EngineLoc::RebalanceStrings,
 		22 => EngineLoc::TurfSlotGc,
-		_ => unreachable!("erase wrappers only send engine locations 12 through 15 and 22"),
+		23 => EngineLoc::PathfindStepDir,
+		_ => unreachable!("erase wrappers only send engine locations 12 through 15, 22 and 23"),
 	};
 	match begin(Loc::Engine(loc), ZoneKind::Engine) {
 		Token::Off => 0,
 		Token::Worker => 1,
 		Token::Game(generation) => generation + 2,
 	}
+}
+
+/// Looked up by name from `byond-speedups` to open sub-zones inside its
+/// replaced hooks. Unknown location numbers return 0 so a newer speedups build
+/// stays safe beside an older profiler.
+#[unsafe(no_mangle)]
+pub extern "C" fn byond_tracy_speedups_begin(loc: u32) -> u64 {
+	let loc = match loc {
+		23 => EngineLoc::PathfindStepDir,
+		24 => EngineLoc::PathfindSetup,
+		25 => EngineLoc::PathfindTileCheck,
+		26 => EngineLoc::PathfindPixelScan,
+		27 => EngineLoc::PathfindFallback,
+		_ => return 0,
+	};
+	match begin(Loc::Engine(loc), ZoneKind::Engine) {
+		Token::Off => 0,
+		Token::Worker => 1,
+		Token::Game(generation) => generation + 2,
+	}
+}
+
+/// Takes what [`byond_tracy_speedups_begin`] returned.
+#[unsafe(no_mangle)]
+pub extern "C" fn byond_tracy_speedups_end(token: u64) {
+	byond_tracy_map_end(token, 0);
 }
 
 /// Looked up by name from the replay recorder, a separate library, so the

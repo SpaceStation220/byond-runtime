@@ -267,6 +267,11 @@ impl Records {
 					Loc::Engine(EngineLoc::ReplayClients) => 20,
 					Loc::Engine(EngineLoc::ReplayAnimations) => 21,
 					Loc::Engine(EngineLoc::TurfSlotGc) => 22,
+					Loc::Engine(EngineLoc::PathfindStepDir) => 23,
+					Loc::Engine(EngineLoc::PathfindSetup) => 24,
+					Loc::Engine(EngineLoc::PathfindTileCheck) => 25,
+					Loc::Engine(EngineLoc::PathfindPixelScan) => 26,
+					Loc::Engine(EngineLoc::PathfindFallback) => 27,
 				};
 				let kind = match kind {
 					ZoneKind::Interpreted => 0,

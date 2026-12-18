@@ -3,9 +3,13 @@
 use std::{cell::RefCell, ffi::c_void};
 
 #[cfg(not(target_os = "windows"))]
-use byond_catalog::linux::{CATALOG, IMAGE_CLEANUP_CATALOG, JIT_CATALOG, TRACY_CATALOG};
+use byond_catalog::linux::{
+	CATALOG, IMAGE_CLEANUP_CATALOG, JIT_CATALOG, SPEEDUPS_CATALOG, TRACY_CATALOG,
+};
 #[cfg(target_os = "windows")]
-use byond_catalog::windows::{CATALOG, IMAGE_CLEANUP_CATALOG, JIT_CATALOG, TRACY_CATALOG};
+use byond_catalog::windows::{
+	CATALOG, IMAGE_CLEANUP_CATALOG, JIT_CATALOG, SPEEDUPS_CATALOG, TRACY_CATALOG,
+};
 use byond_scan::{Module, Recipe, RecipeApplicability, resolve_recipe};
 use retour::RawDetour;
 
@@ -63,6 +67,8 @@ unsafe extern "C" {
 	fn byond_tracy_rebalance_strings_hook();
 	static mut byond_tracy_turf_slot_gc_original: *const c_void;
 	fn byond_tracy_turf_slot_gc_hook();
+	static mut byond_tracy_pathfind_step_dir_original: *const c_void;
+	fn byond_tracy_pathfind_step_dir_hook();
 }
 
 thread_local! {
@@ -91,6 +97,7 @@ fn resolve(
 	let recipe = JIT_CATALOG
 		.iter()
 		.chain(TRACY_CATALOG)
+		.chain(SPEEDUPS_CATALOG)
 		.chain(CATALOG)
 		.chain(IMAGE_CLEANUP_CATALOG)
 		.filter(|recipe| recipe.name == name)
@@ -184,6 +191,18 @@ fn install_turf_slot_gc(module: &Module, build: (u32, u32)) -> Result<RawDetour,
 		address,
 		byond_tracy_turf_slot_gc_hook as *const (),
 		&raw mut byond_tracy_turf_slot_gc_original,
+	)
+}
+
+/// Optional for the same reason as the hard-delete zones.
+#[cfg(target_os = "linux")]
+fn install_pathfind_step_dir(module: &Module, build: (u32, u32)) -> Result<RawDetour, String> {
+	let address = resolve(module, build, "pathfind_step_dir", |_| None)?;
+	detour(
+		"pathfind_step_dir",
+		address,
+		byond_tracy_pathfind_step_dir_hook as *const (),
+		&raw mut byond_tracy_pathfind_step_dir_original,
 	)
 }
 
@@ -311,6 +330,10 @@ pub(crate) fn install() -> Result<(), String> {
 			Err(err) => skipped.push(err),
 		}
 		match install_turf_slot_gc(&module, build) {
+			Ok(detour) => detours.push(detour),
+			Err(err) => skipped.push(err),
+		}
+		match install_pathfind_step_dir(&module, build) {
 			Ok(detour) => detours.push(detour),
 			Err(err) => skipped.push(err),
 		}

@@ -16,6 +16,9 @@
 //!   walking up its parents (`procshare`);
 //! - icon copies that share each source frame's pixels without first making and
 //!   freeing a zeroed buffer per frame (`icon_frame_share`);
+//! - a flat tile-grid A* replacement for BYOND's built-in pathfinder
+//!   (`pathfind`, backing `step_to`, `get_step_to`, `get_steps_to`, and
+//!   `walk_to`);
 //! - not a speedup: a guard that stops a stale player connection from taking
 //!   over the hub connection's socket, which drops other players with a
 //!   sequence number error (`hub_socket_guard`).
@@ -45,6 +48,8 @@ mod integer_truth_test;
 mod loc_list_index;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod map_send;
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
+mod pathfind;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod proc_name_lookup;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
@@ -79,6 +84,7 @@ fn install_all() -> Result<(), String> {
 		// before proc_name_lookup, which leaves it the call it takes
 		procshare::install(),
 		proc_name_lookup::install(),
+		pathfind::install(),
 	]
 	.into_iter()
 	.chain(map_send::install())
@@ -118,7 +124,7 @@ fn byond_return(text: String) -> *const c_char {
 fn summary() -> String {
 	#[cfg(all(target_os = "linux", target_arch = "x86"))]
 	return format!(
-		"{} {} {} {} {} {} {} {} {} {}",
+		"{} {} {} {} {} {} {} {} {} {} {}",
 		string_rebuild::summary(),
 		split_value_loads::summary(),
 		integer_truth_test::summary(),
@@ -128,7 +134,8 @@ fn summary() -> String {
 		turf_var_tail_insert::summary(),
 		icon_frame_share::summary(),
 		proc_name_lookup::summary(),
-		procshare::summary()
+		procshare::summary(),
+		pathfind::summary()
 	);
 	#[cfg(not(all(target_os = "linux", target_arch = "x86")))]
 	string_rebuild::summary()

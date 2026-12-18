@@ -52,6 +52,13 @@ pub enum EngineLoc {
 	RebalanceStrings,
 	/// BYOND freeing the turf slots nothing points at. Hooked on Linux only.
 	TurfSlotGc,
+	/// BYOND's built-in pathfinder (`pathfind_step_dir`) and the phases of
+	/// `byond-speedups`'s flat-grid replacement. Hooked on Linux only.
+	PathfindStepDir,
+	PathfindSetup,
+	PathfindTileCheck,
+	PathfindPixelScan,
+	PathfindFallback,
 	/// The replay recorder's per-tick work and its parts. The recorder is a
 	/// separate library that opens these through `byond_tracy_replay_begin`.
 	ReplayTick,

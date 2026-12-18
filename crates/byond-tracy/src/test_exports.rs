@@ -131,6 +131,17 @@ fn render(events: &[Event], prefix: &str, open: &mut Vec<bool>) -> String {
 						Some("rebalance_strings".to_owned())
 					}
 					Loc::Engine(EngineLoc::TurfSlotGc) => Some("turf_slot_gc".to_owned()),
+					Loc::Engine(EngineLoc::PathfindStepDir) => Some("pathfind_step_dir".to_owned()),
+					Loc::Engine(EngineLoc::PathfindSetup) => Some("pathfind setup".to_owned()),
+					Loc::Engine(EngineLoc::PathfindTileCheck) => {
+						Some("pathfind tile check".to_owned())
+					}
+					Loc::Engine(EngineLoc::PathfindPixelScan) => {
+						Some("pathfind pixel scan".to_owned())
+					}
+					Loc::Engine(EngineLoc::PathfindFallback) => {
+						Some("pathfind fallback".to_owned())
+					}
 					Loc::Engine(EngineLoc::ReplayTick) => Some("replay tick".to_owned()),
 					Loc::Engine(EngineLoc::ReplayAtoms) => Some("replay atoms".to_owned()),
 					Loc::Engine(EngineLoc::ReplayTurfs) => Some("replay turfs".to_owned()),
