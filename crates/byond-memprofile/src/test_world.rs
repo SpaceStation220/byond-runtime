@@ -8,12 +8,11 @@
 //! Its rendered form is the sample in the crate README; regenerate that with
 //! `cargo nextest run -p byond-memprofile sample_report -- --nocapture`.
 
-use byond_heap::walk::{HolderKind, ListWalkStatus, StringTableStats, TableStats};
-use rustc_hash::FxHashMap;
-
 use crate::census::{
 	Census, ListEntry, Lists, OwnerEdge, OwnerSite, TYPE_ID_CLIENT, TYPE_ID_NONE, TypeTotals,
 };
+use byond_heap::walk::{HolderKind, ListWalkStatus, StringTableStats, TableStats};
+use rustc_hash::FxHashMap;
 
 // Typepath ids.
 pub const T_HUMAN: u32 = 1;

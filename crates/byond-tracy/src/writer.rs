@@ -1,6 +1,17 @@
 //! The thread that owns a capture's file: drains the ring, packs records into
 //! zstd chunks, and writes them. BYOND's thread never touches the disk.
 
+use crate::{
+	clock, external,
+	format::{
+		self, CaptureInfo, CatalogEntry, Chunks, GAME_THREAD_ID, Records, Severity, StopReason,
+	},
+	plots,
+	sections::{self, SectionEvent},
+	workers,
+	zones::{Event, Loc, Record, StopSummary},
+};
+use rtrb::Consumer;
 use std::{
 	collections::HashSet,
 	io::{self, Write},
@@ -11,19 +22,6 @@ use std::{
 	},
 	thread,
 	time::{Duration, Instant},
-};
-
-use rtrb::Consumer;
-
-use crate::{
-	clock, external,
-	format::{
-		self, CaptureInfo, CatalogEntry, Chunks, GAME_THREAD_ID, Records, Severity, StopReason,
-	},
-	plots,
-	sections::{self, SectionEvent},
-	workers,
-	zones::{Event, Loc, Record, StopSummary},
 };
 
 const DRAIN_INTERVAL: Duration = Duration::from_millis(1);

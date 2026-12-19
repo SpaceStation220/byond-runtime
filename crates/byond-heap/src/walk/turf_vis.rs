@@ -10,14 +10,13 @@
 //! Only the node's head is read (`CellTrackingNode`): everything past
 //! `vis_locs` moved between builds.
 
-use std::{mem::offset_of, ops::Range};
-
 use super::{
 	HeapVisitor, Holder, HolderKind, MIN_PLAUSIBLE_PTR, VisField,
 	turfs::{MAX_TURF_CHAIN_LEN, NodeClaim, TurfBudget, bucket_count_from_mask},
 	walk_vis_vector,
 };
 use crate::{globals, raw_types::CellTrackingNode};
+use std::{mem::offset_of, ops::Range};
 
 /// How many buckets the cell-tracking table has, or `None` when it is
 /// unavailable on this build, not allocated yet, or its size fails the sanity

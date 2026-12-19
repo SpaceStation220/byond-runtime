@@ -12,13 +12,6 @@
 // Every `write!` here targets a `String`, whose `fmt::Write` impl cannot fail -
 // hence the `let _ =` at each call. Threading a `fmt::Result` out of path
 // rendering would be error handling for an error that has no way to happen.
-use std::fmt::Write as _;
-
-use byond_heap::{
-	raw_types::Value,
-	walk::{HolderKind, VisField},
-};
-
 use crate::{
 	bitset::BitSet,
 	census::{OwnerEdge, OwnerSite},
@@ -26,6 +19,11 @@ use crate::{
 	paged::Paged,
 	resolve::{self, Resolver},
 };
+use byond_heap::{
+	raw_types::Value,
+	walk::{HolderKind, VisField},
+};
+use std::fmt::Write as _;
 
 /// No edge labels this list. Safe as a sentinel because a real index is
 /// bounded by `edges.len()`, which [`resolve_owner_paths`] refuses above
@@ -555,10 +553,9 @@ fn client_slot_name(slot: u32) -> &'static str {
 
 #[cfg(test)]
 mod tests {
+	use super::*;
 	use byond_heap::walk::{ProcField, VisField};
 	use rustc_hash::FxHashMap;
-
-	use super::*;
 
 	fn var_edge(type_id: u32, var_name_id: u32, list_id: u32) -> OwnerEdge {
 		OwnerEdge {

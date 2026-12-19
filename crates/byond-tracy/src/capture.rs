@@ -1,19 +1,6 @@
 //! The DM-facing controls: start, flush, stop and status for a capture to a
 //! `.utracy` file. `byond_tracy.dm` wraps these.
 
-use std::{
-	cell::RefCell,
-	ffi::{CStr, CString, c_char, c_int},
-	fs::{self, File},
-	io,
-	path::{Path, PathBuf},
-	sync::OnceLock,
-	time::{SystemTime, UNIX_EPOCH},
-};
-
-use auxtools::{Byond, ProcId};
-use rtrb::RingBuffer;
-
 use crate::{
 	clock,
 	format::{
@@ -24,6 +11,17 @@ use crate::{
 	split::{Output, SplitFile},
 	writer::{Relocated, Writer},
 	zones::{self, Event, RecordingState},
+};
+use auxtools::{Byond, ProcId};
+use rtrb::RingBuffer;
+use std::{
+	cell::RefCell,
+	ffi::{CStr, CString, c_char, c_int},
+	fs::{self, File},
+	io,
+	path::{Path, PathBuf},
+	sync::OnceLock,
+	time::{SystemTime, UNIX_EPOCH},
 };
 
 const DEFAULT_RING_MIB: usize = 64;
@@ -502,9 +500,8 @@ pub fn shutdown() {
 
 #[cfg(test)]
 mod tests {
-	use std::{env, io::Write, process};
-
 	use super::*;
+	use std::{env, io::Write, process};
 
 	fn scratch(name: &str) -> PathBuf {
 		let dir = env::temp_dir().join(format!("byond_tracy_move_{}_{name}", process::id()));

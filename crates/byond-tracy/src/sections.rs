@@ -5,9 +5,8 @@
 //! is a switch rather than raw enter/leave, so a caller stores no ids and the
 //! open set lives here.
 
-use std::sync::{Mutex, MutexGuard};
-
 use crate::{clock, workers};
+use std::sync::{Mutex, MutexGuard};
 
 /// Enters and leaves waiting for the writer. Losing one loses a band, and the
 /// reader refuses a leave whose enter it never saw, so a drop cannot leave a

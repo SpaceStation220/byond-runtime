@@ -16,15 +16,14 @@
 //! counts and the `GetServerMemUsage` comparison exactly where they were; this
 //! closes an ownership gap, not a byte gap.
 
-use std::{
-	ops::Range,
-	sync::atomic::{AtomicBool, AtomicU32, Ordering},
-};
-
 use crate::{
 	globals,
 	raw_types::TurfVarNode,
 	walk::{HeapVisitor, Holder, HolderKind, MIN_PLAUSIBLE_PTR, TableStats, walk_varblock},
+};
+use std::{
+	ops::Range,
+	sync::atomic::{AtomicBool, AtomicU32, Ordering},
 };
 
 /// Sanity cap on the bucket count. A 937k-cell station needs roughly a million
@@ -274,8 +273,6 @@ unsafe fn walk_bucket_chain(
 
 #[cfg(test)]
 mod tests {
-	use std::sync::atomic::Ordering;
-
 	use super::{
 		MAX_SANE_TURF_BUCKETS, MAX_TURF_CHAIN_LEN, MAX_TURF_NODES, NodeClaim, TurfBudget,
 		bucket_count_sane, walk_bucket_chain,
@@ -284,6 +281,7 @@ mod tests {
 		raw_types::{TurfVarNode, Value, VarArrayEntry, VarBlock},
 		walk::{HeapVisitor, Site, TableStats},
 	};
+	use std::sync::atomic::Ordering;
 
 	#[derive(Default)]
 	struct Counter {

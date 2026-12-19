@@ -2,12 +2,10 @@
 //!
 //! Everything here runs on BYOND's game thread only.
 
-use std::cell::{Cell, RefCell};
-
+use crate::clock;
 use auxtools::ProcId;
 use rtrb::{Producer, PushError};
-
-use crate::clock;
+use std::cell::{Cell, RefCell};
 
 /// Must match the constants in wrappers.cpp.
 #[derive(Clone, Copy)]

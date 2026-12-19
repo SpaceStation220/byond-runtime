@@ -38,14 +38,12 @@
 //! Corrupt-but-quiescent data is handled: bad pointers, impossible lengths and
 //! cyclic assoc trees are all bounded rather than trusted.
 
-use std::{ops::Range, time::Instant};
-
-use serde::Serialize;
-
 use crate::{
 	globals,
 	raw_types::{AssocNode, RawList, Value, ValueVector, VarBlock},
 };
+use serde::Serialize;
+use std::{ops::Range, time::Instant};
 
 /// Which storage class a walk is reporting on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]

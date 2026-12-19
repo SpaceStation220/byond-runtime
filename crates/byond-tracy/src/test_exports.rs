@@ -5,17 +5,15 @@
 //! Events go through the same ring a file capture uses, but this thread reads
 //! it back itself instead of a writer. Nothing else should call these.
 
-use std::{
-	cell::RefCell,
-	ffi::{CStr, CString, c_char, c_int},
-};
-
-use auxtools::Byond;
-use rtrb::{Consumer, RingBuffer};
-
 use crate::{
 	external,
 	zones::{self, EndReason, EngineLoc, Event, Loc, Record, ZoneKind},
+};
+use auxtools::Byond;
+use rtrb::{Consumer, RingBuffer};
+use std::{
+	cell::RefCell,
+	ffi::{CStr, CString, c_char, c_int},
 };
 
 /// Far more than one test case records between takes.

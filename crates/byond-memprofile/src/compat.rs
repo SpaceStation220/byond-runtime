@@ -28,12 +28,11 @@
 //! Windows's 172 and 204 - which is exactly why the rows are built from
 //! [`crate::bytes`] rather than from literals here.
 
-use byond_heap::walk::HolderKind;
-
 use crate::{
 	bytes::{Sizing, TABLE_SLOT_BYTES},
 	census::Census,
 };
+use byond_heap::walk::HolderKind;
 
 /// One row of BYOND's `objects` section.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -120,12 +119,11 @@ pub fn format_objects_section(census: &Census) -> String {
 /// silent-failure mode that would need `verify_recipes` coverage.
 #[cfg(any(target_os = "windows", target_os = "linux"))]
 pub mod byond_report {
+	use byond_scan::{Anchor, Extract, Module, Recipe, VersionRange, resolve_recipe};
 	use std::{
 		ffi::{CStr, c_char},
 		sync::OnceLock,
 	};
-
-	use byond_scan::{Anchor, Extract, Module, Recipe, VersionRange, resolve_recipe};
 
 	/// BYOND's `DMString` is one `char*`. Confirmed against
 	/// `byond-memorystats`, the reference implementation, and again on Linux
@@ -275,10 +273,9 @@ pub mod byond_report {
 
 #[cfg(test)]
 mod tests {
-	use byond_heap::walk::{ListWalkStatus, TableStats};
-
 	use super::*;
 	use crate::census::{ListEntry, Lists, TypeTotals};
+	use byond_heap::walk::{ListWalkStatus, TableStats};
 
 	fn census_with(
 		kinds: &[(HolderKind, u64, u64, usize)],

@@ -2,22 +2,20 @@
 //! a parser written from rtracy3's `docs/utracy_v3.md` alone. Nothing here
 //! calls `format.rs`, so a writer bug cannot hide behind a matching reader bug.
 
+use crate::{
+	format::{CaptureInfo, CatalogEntry, DmeowBuild, Severity, StopReason},
+	split::{SplitFile, part_path},
+	writer::Writer,
+	zones::{EndReason, EngineLoc, Event, Loc, Record, RecordingState, State, ZoneKind},
+};
+use auxtools::ProcId;
+use rtrb::RingBuffer;
 use std::{
 	collections::HashMap,
 	io::{self, Write},
 	sync::{Arc, Mutex},
 	thread,
 	time::{Duration, Instant},
-};
-
-use auxtools::ProcId;
-use rtrb::RingBuffer;
-
-use crate::{
-	format::{CaptureInfo, CatalogEntry, DmeowBuild, Severity, StopReason},
-	split::{SplitFile, part_path},
-	writer::Writer,
-	zones::{EndReason, EngineLoc, Event, Loc, Record, RecordingState, State, ZoneKind},
 };
 
 #[derive(Debug, PartialEq)]

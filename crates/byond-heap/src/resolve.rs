@@ -4,9 +4,8 @@
 //! found - `GLOB.` prefixes, client fixed-slot names, JSON row shapes - is that
 //! consumer's output contract, not a property of the heap.
 
-use std::{ffi::CStr, os::raw::c_char};
-
 use crate::globals;
+use std::{ffi::CStr, os::raw::c_char};
 
 /// Look up a BYOND string-table ID and return the interned string value.
 /// Safe to call outside the hook (string IDs are stable; table is never freed).

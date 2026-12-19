@@ -1,3 +1,5 @@
+use log::{Level, Log, Metadata, Record};
+use parking_lot::Mutex;
 use std::{
 	collections::VecDeque,
 	fmt::{Arguments, Write as _},
@@ -7,9 +9,6 @@ use std::{
 // `eprintln!` and importing them unconditionally warns.
 #[cfg(windows)]
 use std::{ffi::CString, os::raw::c_char};
-
-use log::{Level, Log, Metadata, Record};
-use parking_lot::Mutex;
 
 const DEBUG_CAPACITY: usize = 200;
 const DEFAULT_LOG_TARGET: &str = "byond_heap";
@@ -131,10 +130,9 @@ impl DebugBuffer {
 
 #[cfg(test)]
 mod tests {
+	use super::{DEBUG_CAPACITY, DEFAULT_LOG_TARGET, DebugBuffer, HeapLogger};
 	use log::{Level, Log, Record};
 	use parking_lot::Mutex;
-
-	use super::{DEBUG_CAPACITY, DEFAULT_LOG_TARGET, DebugBuffer, HeapLogger};
 
 	#[test]
 	fn debug_buffer_keeps_the_newest_lines_in_order() {

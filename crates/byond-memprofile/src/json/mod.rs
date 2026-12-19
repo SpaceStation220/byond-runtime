@@ -36,9 +36,8 @@
 //! that size without holding all of it. `dmeow`'s debug sink reached the same
 //! conclusion.
 
-use std::io::Write;
-
 use serde::Serialize;
+use std::io::Write;
 
 pub mod build;
 pub mod rows;
@@ -260,9 +259,8 @@ impl Receipt {
 
 #[cfg(test)]
 mod tests {
-	use serde_json::Value;
-
 	use super::*;
+	use serde_json::Value;
 
 	#[test]
 	fn an_error_is_still_valid_json() {

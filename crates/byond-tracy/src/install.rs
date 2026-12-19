@@ -1,7 +1,5 @@
 //! Finding the wrapped functions and patching them.
 
-use std::{cell::RefCell, ffi::c_void};
-
 #[cfg(not(target_os = "windows"))]
 use byond_catalog::linux::{
 	CATALOG, IMAGE_CLEANUP_CATALOG, JIT_CATALOG, SPEEDUPS_CATALOG, TRACY_CATALOG,
@@ -12,6 +10,7 @@ use byond_catalog::windows::{
 };
 use byond_scan::{Module, Recipe, RecipeApplicability, resolve_recipe};
 use retour::RawDetour;
+use std::{cell::RefCell, ffi::c_void};
 
 const SUPPORTED_VERSION: u32 = 516;
 

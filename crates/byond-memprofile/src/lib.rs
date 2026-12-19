@@ -24,14 +24,13 @@
 
 #![allow(unsafe_op_in_unsafe_fn)]
 
+use byond_heap::{debug_line, globals, logging, symbols, walk::HolderKind};
 use std::{
 	cell::RefCell,
 	ffi::{CStr, CString},
 	io::Write as _,
 	os::raw::{c_char, c_int},
 };
-
-use byond_heap::{debug_line, globals, logging, symbols, walk::HolderKind};
 
 pub mod appearances;
 mod bitset;

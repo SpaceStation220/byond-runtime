@@ -1,9 +1,8 @@
 //! Checks catalog recipes against a BYOND module and pinned expectations.
 
-use std::collections::HashMap;
-
 use byond_catalog::{linux, windows};
 use byond_scan::{Recipe, resolve_recipe_with_trace};
+use std::collections::HashMap;
 
 mod expectations;
 mod forward;

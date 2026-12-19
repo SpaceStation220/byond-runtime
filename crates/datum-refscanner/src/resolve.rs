@@ -5,9 +5,6 @@
 //! `datum_refscanner` *labels* what it found, which is a contract with
 //! `refscanner.dm` rather than a fact about the heap.
 
-use byond_heap::resolve::{resolve_string, resolve_typepath};
-use serde::Serialize;
-
 use crate::{
 	hook::StoredResults,
 	scanner::{
@@ -16,6 +13,8 @@ use crate::{
 		ListSlot, ProcField, VIS_CONTENTS_SLOT, VIS_LOCS_SLOT,
 	},
 };
+use byond_heap::resolve::{resolve_string, resolve_typepath};
+use serde::Serialize;
 
 fn client_slot_label(var_name_id: u32) -> Option<&'static str> {
 	match var_name_id {

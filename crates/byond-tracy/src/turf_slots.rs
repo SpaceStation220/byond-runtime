@@ -7,6 +7,15 @@
 //! stays in its chain until the GC runs, so the chains grow over a round and
 //! every lookup walks one. The same walk is `byond-speedups`' turf slot probe.
 
+use crate::{
+	format::Severity,
+	install::verified,
+	plots,
+	workers::message,
+	zones::{GameThreadOnly, recordings_begun},
+};
+use byond_catalog::linux::{RECORDER_CATALOG, SPEEDUPS_CATALOG, TRACY_CATALOG};
+use byond_scan::{Module, Recipe, resolve_recipe};
 use std::{
 	cell::Cell,
 	sync::{
@@ -14,17 +23,6 @@ use std::{
 		atomic::{AtomicBool, AtomicU64, Ordering},
 	},
 	time::{Duration, Instant},
-};
-
-use byond_catalog::linux::{RECORDER_CATALOG, SPEEDUPS_CATALOG, TRACY_CATALOG};
-use byond_scan::{Module, Recipe, resolve_recipe};
-
-use crate::{
-	format::Severity,
-	install::verified,
-	plots,
-	workers::message,
-	zones::{GameThreadOnly, recordings_begun},
 };
 
 const BUCKETS: usize = 1024;

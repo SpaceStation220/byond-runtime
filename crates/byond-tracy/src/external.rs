@@ -9,15 +9,13 @@
 //! target came from. That target is the native function pointer on Linux and
 //! the handle's reference id on Windows.
 
-use std::{cell::RefCell, collections::HashMap, sync::Mutex};
-
+use crate::zones::{self, GameThreadOnly};
 use auxtools::{
 	StringId,
 	internals::raw_types::{funcs::get_string_table_entry, strings::StringEntry},
 	raw_types::values::ValueTag,
 };
-
-use crate::zones::{self, GameThreadOnly};
+use std::{cell::RefCell, collections::HashMap, sync::Mutex};
 
 /// A world has a few dozen library functions at most. Past this the zones fall
 /// back to the unnamed id rather than growing without bound.

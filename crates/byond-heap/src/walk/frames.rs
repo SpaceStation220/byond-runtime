@@ -19,13 +19,12 @@
 //! The one frame field left out is the loop's type filter (`EC+0x5C`). BYOND
 //! only ever puts a type path or a number there.
 
-use std::time::Instant;
-
 use crate::{
 	globals,
 	raw_types::Value,
 	walk::{HeapVisitor, MAX_SANE_LIST_LEN, MIN_PLAUSIBLE_PTR, ProcField, ProcRef, Site},
 };
+use std::time::Instant;
 
 /// Sanity cap on the suspended-proc buffer span - guards against corrupted
 /// front/back globals walking far past the real allocation.

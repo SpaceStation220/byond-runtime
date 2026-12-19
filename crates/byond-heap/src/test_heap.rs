@@ -17,8 +17,6 @@
 //! list, an assoc BST, and a null `variable_names` array is *not* used so the
 //! named path stays exercised.
 
-use std::sync::Once;
-
 use crate::{
 	globals,
 	raw_types::{
@@ -27,6 +25,7 @@ use crate::{
 	},
 	symbols::{Coverage, ScanUnit, Symbols},
 };
+use std::sync::Once;
 
 /// Leak a value and return a stable address for it. Everything the fake heap
 /// builds lives for the whole test process on purpose - the walk stores raw

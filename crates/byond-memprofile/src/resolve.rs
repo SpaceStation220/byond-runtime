@@ -26,9 +26,8 @@
 //! It would compile, every test would pass, and the dump path would go back to
 //! allocating per name with nothing to show it.
 
-use std::fmt::Write as _;
-
 use crate::census::{TYPE_ID_CLIENT, TYPE_ID_NONE, TYPE_ID_TURF};
+use std::fmt::Write as _;
 
 /// How to read the world's string and typepath tables.
 ///

@@ -10,20 +10,18 @@
 //! of fixed-size elements. So the game thread does take this lock, but only
 //! when dmeow makes a decision worth logging - never on a proc call.
 
+use crate::{
+	clock,
+	format::{GAME_THREAD_ID, Severity},
+	zones::{self, Drops, EndReason, EngineLoc, Event, Loc, Record, ZoneKind},
+};
+use auxtools::ProcId;
 use std::{
 	cell::RefCell,
 	sync::{
 		Mutex,
 		atomic::{AtomicU64, Ordering},
 	},
-};
-
-use auxtools::ProcId;
-
-use crate::{
-	clock,
-	format::{GAME_THREAD_ID, Severity},
-	zones::{self, Drops, EndReason, EngineLoc, Event, Loc, Record, ZoneKind},
 };
 
 /// Events every worker together may have waiting. A build pushes eight, and the

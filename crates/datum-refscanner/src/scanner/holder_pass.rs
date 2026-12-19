@@ -6,17 +6,15 @@
 //! `ScanReport`, and [`merge_holder_parts`] appends them in job order, which is
 //! the order the serial scan would have found them in.
 
+use super::{
+	Container, FxIndexSet, MAX_NEAR_MISSES, ScanReport, VictimVisitor,
+	split::{add_stats, ranges},
+};
+use byond_heap::walk::{self, HeapVisitor, HolderKind, TurfBudget};
 use std::{
 	mem,
 	ops::Range,
 	sync::atomic::{AtomicUsize, Ordering},
-};
-
-use byond_heap::walk::{self, HeapVisitor, HolderKind, TurfBudget};
-
-use super::{
-	Container, FxIndexSet, MAX_NEAR_MISSES, ScanReport, VictimVisitor,
-	split::{add_stats, ranges},
 };
 
 /// Equal bucket ranges are far from equal work: on a map of 520,192 cells or

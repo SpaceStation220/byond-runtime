@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 use byond_catalog::{linux, windows};
 use byond_scan::{
 	Module, Register,
@@ -9,6 +7,7 @@ use byond_scan::{
 		register_displacement_reference_count,
 	},
 };
+use std::collections::HashMap;
 
 pub(crate) fn validate_results(
 	module: &Module,

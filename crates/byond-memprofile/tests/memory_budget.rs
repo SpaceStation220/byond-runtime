@@ -44,13 +44,6 @@
 //! process can see. [`DUMP_ALLOCS_PER_ROW`] is the proxy: allocations per
 //! rendered row, which is the shape per-row `String` minting takes.
 
-use std::{
-	alloc::{GlobalAlloc, Layout, System},
-	fmt::Write as _,
-	io,
-	sync::atomic::{AtomicUsize, Ordering::Relaxed},
-};
-
 use byond_heap::{
 	raw_types::{RawList, Value},
 	walk::{HeapVisitor, Holder, HolderKind, ListRef, ListWalkStatus, Site, TableStats},
@@ -61,6 +54,12 @@ use byond_memprofile::{
 	owners, paged, report,
 	resolve::Resolver,
 	retained,
+};
+use std::{
+	alloc::{GlobalAlloc, Layout, System},
+	fmt::Write as _,
+	io,
+	sync::atomic::{AtomicUsize, Ordering::Relaxed},
 };
 
 // ---------- the counting allocator -----------------------------------------

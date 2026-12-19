@@ -5,19 +5,18 @@
 //! because the expensive part is touching the values (about 15 million on
 //! tgstation's MetaStation), not the bookkeeping.
 
-use byond_heap::{
-	debug_line, globals,
-	raw_types::{RawList, Value},
-	walk::{self, HeapVisitor, Holder, HolderKind, ListRef, ListWalkStatus, Site, TableStats},
-};
-use rustc_hash::FxHashMap;
-
 use crate::{
 	appearances::{self, AppearanceStats},
 	bitset::BitSet,
 	bytes::{self, Sizing},
 	paged::Paged,
 };
+use byond_heap::{
+	debug_line, globals,
+	raw_types::{RawList, Value},
+	walk::{self, HeapVisitor, Holder, HolderKind, ListRef, ListWalkStatus, Site, TableStats},
+};
+use rustc_hash::FxHashMap;
 
 /// Tag 15 (`0x0F`) is `/list`. Matches `datum_refscanner` and `globals.rs`.
 pub const TAG_LIST: u32 = 15;

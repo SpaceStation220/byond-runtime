@@ -3,14 +3,13 @@
 //! bytes of the one file a capture would have been, cut wherever the limit
 //! lands, so `cat`-ing them in order gives back a normal `.utracy`.
 
+use crate::{capture::move_path, writer::Relocated};
 use std::{
 	ffi::OsString,
 	fs::{self, File},
 	io::{self, Write},
 	path::{Path, PathBuf},
 };
-
-use crate::{capture::move_path, writer::Relocated};
 
 pub enum Output {
 	Whole(File),
@@ -194,9 +193,8 @@ impl Write for SplitFile {
 
 #[cfg(test)]
 mod tests {
-	use std::{env, fs, process};
-
 	use super::*;
+	use std::{env, fs, process};
 
 	/// Writes of every awkward size across a few boundaries, once ending
 	/// mid-part and once exactly on the limit.

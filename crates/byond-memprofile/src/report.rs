@@ -12,10 +12,6 @@
 // Both `Write`s, anonymously. Every `write!` here picks by receiver: the sinks
 // are `io::Write`, the reusable name buffers are `String`, which is
 // `fmt::Write` and cannot fail - hence the `let _ =` on those few.
-use std::{collections::BinaryHeap, fmt::Write as _, io::Write};
-
-use byond_heap::walk::HolderKind;
-
 use crate::{
 	bytes::{IMAGE_BASE_VERIFIED, Sizing},
 	census::{Census, ListEntry, ListsIter},
@@ -24,6 +20,8 @@ use crate::{
 	retained::{Retained, VarKey, VarTotals},
 	snapshot::Diff,
 };
+use byond_heap::walk::HolderKind;
+use std::{collections::BinaryHeap, fmt::Write as _, io::Write};
 
 /// Run a section writer into a buffer and hand back the text.
 ///
@@ -1005,13 +1003,12 @@ pub fn format_footer(census: &Census) -> String {
 
 #[cfg(test)]
 mod tests {
-	use byond_heap::walk::{ListWalkStatus, TableStats};
-
 	use super::*;
 	use crate::{
 		census::{ListEntry, Lists, OwnerEdge, OwnerSite, TypeTotals},
 		test_world,
 	};
+	use byond_heap::walk::{ListWalkStatus, TableStats};
 
 	/// The attribution pass the list report now needs. Built per call rather
 	/// than cached - these fixtures are a handful of lists.

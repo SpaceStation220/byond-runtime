@@ -10,9 +10,8 @@
 //! Every numeric field follows the string rule in the [module note](super) -
 //! read it before adding one.
 
-use serde::Serialize;
-
 use super::exact;
+use serde::Serialize;
 
 /// One typepath's instances.
 #[derive(Debug, Clone, Serialize)]

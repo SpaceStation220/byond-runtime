@@ -1,8 +1,3 @@
-use std::{
-	ffi::{CStr, CString},
-	fs::File,
-};
-
 use byond_scan::{AddressRange, Module};
 use goblin::{
 	elf::{
@@ -13,6 +8,10 @@ use goblin::{
 		header::{Header as ElfHeader, SIZEOF_EHDR},
 		program_header::{ProgramHeader, SIZEOF_PHDR},
 	},
+};
+use std::{
+	ffi::{CStr, CString},
+	fs::File,
 };
 
 #[cfg(target_os = "windows")]

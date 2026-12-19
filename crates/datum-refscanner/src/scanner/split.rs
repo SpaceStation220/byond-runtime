@@ -6,6 +6,13 @@
 //! over, and waits; the calling thread joins the container parts, runs the
 //! owner search, and wakes the helpers for the second phase.
 
+use super::{
+	VictimVisitor, expand_owners,
+	holder_pass::{HolderJobs, merge_holder_parts},
+	list_pass::{ContainerJobs, merge_container_parts},
+	walk_holders_serial,
+};
+use byond_heap::{debug_line, walk::TableStats};
 use std::{
 	num::NonZero,
 	ops::Range,
@@ -13,15 +20,6 @@ use std::{
 	sync::{OnceLock, mpsc},
 	thread,
 	time::Instant,
-};
-
-use byond_heap::{debug_line, walk::TableStats};
-
-use super::{
-	VictimVisitor, expand_owners,
-	holder_pass::{HolderJobs, merge_holder_parts},
-	list_pass::{ContainerJobs, merge_container_parts},
-	walk_holders_serial,
 };
 
 /// Equal id ranges are not equal work (the first of 16 list ranges took 20 ms

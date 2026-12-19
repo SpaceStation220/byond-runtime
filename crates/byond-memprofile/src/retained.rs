@@ -14,15 +14,14 @@
 //! One extra field read, no graph algorithms, and the parts it cannot attribute
 //! are visible instead of wrong.
 
-use byond_heap::walk::ListWalkStatus;
-use rustc_hash::FxHashMap;
-
 use crate::{
 	bitset::BitSet,
 	bytes::Sizing,
 	census::{Lists, OwnerSite},
 	owners::OwnerPaths,
 };
+use byond_heap::walk::ListWalkStatus;
+use rustc_hash::FxHashMap;
 
 /// Cap on how far up an ownership chain to walk before giving up. Matches the
 /// render cap so a list that prints as `...` also lands in `<deep>`.
@@ -358,14 +357,13 @@ pub fn attribute(
 
 #[cfg(test)]
 mod tests {
-	use byond_heap::walk::{HolderKind, ListWalkStatus};
-
 	use super::*;
 	use crate::{
 		bytes::LIST_BASE,
 		census::{ListEntry, OwnerEdge, OwnerSite},
 		owners::resolve_from_slice,
 	};
+	use byond_heap::walk::{HolderKind, ListWalkStatus};
 
 	/// Stand-in for a world's list table, comfortably past every id below.
 	const TEST_LISTS: usize = 1024;

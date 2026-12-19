@@ -25,7 +25,6 @@ mod install;
 mod stats;
 mod walk;
 
-pub use stats::summary;
-
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
 pub use install::install;
+pub use stats::summary;

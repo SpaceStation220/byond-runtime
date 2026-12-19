@@ -6,16 +6,14 @@
 //! pass the visitor only writes `list_findings`, `list_edges` and `leaking`,
 //! and every row for one container comes from the range holding it.
 
-use std::{
-	ops::Range,
-	sync::atomic::{AtomicUsize, Ordering},
-};
-
-use byond_heap::walk::{self, HeapVisitor, HolderKind, TableStats};
-
 use super::{
 	VictimVisitor,
 	split::{add_stats, ranges},
+};
+use byond_heap::walk::{self, HeapVisitor, HolderKind, TableStats};
+use std::{
+	ops::Range,
+	sync::atomic::{AtomicUsize, Ordering},
 };
 
 #[derive(Debug)]

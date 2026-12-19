@@ -4,13 +4,12 @@
 //! string; the name is interned to a small id here so the file carries the
 //! string once and DM stores nothing.
 
-use std::sync::{Mutex, MutexGuard};
-
 use crate::{
 	clock,
 	format::{PLOT_FILL, PlotFormat},
 	workers,
 };
+use std::sync::{Mutex, MutexGuard};
 
 /// Samples waiting for the writer. Losing one loses a point on a graph and
 /// nothing else, so past this they are counted and thrown away.

@@ -11,10 +11,6 @@
 //!   cargo nextest run -p byond-tracy the_fixture
 //! ```
 
-use std::{env, fs};
-
-use auxtools::ProcId;
-
 use crate::{
 	clock::Calibration,
 	format::{
@@ -23,6 +19,8 @@ use crate::{
 	},
 	zones::{EndReason, EngineLoc, Event, Loc, Record, ZoneKind},
 };
+use auxtools::ProcId;
+use std::{env, fs};
 
 const OUT_VAR: &str = "BYOND_TRACY_FIXTURE_OUT";
 

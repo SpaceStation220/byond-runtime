@@ -1,14 +1,13 @@
 //! Encoding for `.utracy` v3. The spec is `docs/utracy_v3.md` in rtracy3, and
 //! rtracy3 reads it independently, so a change here needs a change there.
 
-use std::{
-	collections::HashMap,
-	io::{self, Write},
-};
-
 use crate::{
 	clock::Calibration,
 	zones::{EndReason, EngineLoc, Event, Loc, Record, ZoneKind},
+};
+use std::{
+	collections::HashMap,
+	io::{self, Write},
 };
 
 pub const MAGIC: &[u8; 8] = b"utracydm";

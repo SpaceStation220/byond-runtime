@@ -1,6 +1,5 @@
-use std::fmt::Write as _;
-
 use crate::resolve::ResolvedRow;
+use std::fmt::Write as _;
 
 /// Text findings report, one line per row.
 ///

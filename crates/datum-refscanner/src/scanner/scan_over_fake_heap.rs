@@ -13,20 +13,20 @@
 //! unavailable too, which is deliberate: a sleeping proc frame then reports
 //! `u32::MAX` for its path, exercising the branch that has no procdef table.
 
-use byond_heap::test_heap::{
-	self, CALLEE_LINE, CALLEE_PROC_ID, GLOBAL_CLIENTS, GLOBAL_MEOW, PROC_FILENAME, PROC_ID,
-	TYPE_OBJ, TYPE_REAGENTS, VAR_ALIST, VAR_HELD_REF, VAR_NAME, VAR_REAGENT_LIST, VICTIM,
-	WAITING_PROC_ID,
-};
-
-use byond_heap::walk::{self, TurfBudget};
-
 use super::{
 	Container, HolderKind, ListOwnerSlot, ListSlot, ProcField, ScanReport, VIS_CONTENTS_SLOT,
 	VIS_LOCS_SLOT, VictimVisitor, expand_owners,
 	holder_pass::{HolderJobs, Job, merge_holder_parts, run_job},
 	list_pass::{ContainerJob, merge_container_parts},
 	run, split, walk_holders_serial,
+};
+use byond_heap::{
+	test_heap::{
+		self, CALLEE_LINE, CALLEE_PROC_ID, GLOBAL_CLIENTS, GLOBAL_MEOW, PROC_FILENAME, PROC_ID,
+		TYPE_OBJ, TYPE_REAGENTS, VAR_ALIST, VAR_HELD_REF, VAR_NAME, VAR_REAGENT_LIST, VICTIM,
+		WAITING_PROC_ID,
+	},
+	walk::{self, TurfBudget},
 };
 
 /// Every direct hit, as (holder kind, holder id, var name id).

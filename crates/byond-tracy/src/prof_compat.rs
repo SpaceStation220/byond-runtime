@@ -6,13 +6,11 @@
 //! to bring auxtools up itself. It also has to hand back a path that starts
 //! with `.`, because that is how the DM tells a path from an error.
 
-use std::ffi::{c_char, c_int};
-
-use auxtools::internals::init_auxtools;
-
 use crate::capture::{
 	arg, byond_return, default_path, flush_capture, is_running, start_capture, stop_capture,
 };
+use auxtools::internals::init_auxtools;
+use std::ffi::{c_char, c_int};
 
 fn init_and_start(split_mib: String) -> Result<String, String> {
 	if is_running() {

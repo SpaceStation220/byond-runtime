@@ -8,10 +8,6 @@
 
 // Both `Write`s, picked by receiver - the sinks are `io::Write`, the owner
 // buffer is a `String` and so `fmt::Write`, which cannot fail.
-use std::{fmt::Write as _, io::Write};
-
-use byond_heap::walk::{HolderKind, ListWalkStatus};
-
 use super::{
 	Jsonl, Limits,
 	rows::{
@@ -31,6 +27,8 @@ use crate::{
 	retained::{Retained, VarKey, VarTotals},
 	snapshot::Diff,
 };
+use byond_heap::walk::{HolderKind, ListWalkStatus};
+use std::{fmt::Write as _, io::Write};
 
 // ---------- individual rows ------------------------------------------------
 
@@ -679,10 +677,6 @@ pub fn dump_census<W: Write>(
 
 #[cfg(test)]
 mod tests {
-	use byond_heap::walk::TableStats;
-	use rustc_hash::FxHashMap;
-	use serde_json::Value;
-
 	use super::*;
 	use crate::{
 		bytes::LIST_BASE,
@@ -692,6 +686,9 @@ mod tests {
 		snapshot::{Snapshot, TypeDelta},
 		test_world::{self, LIST_SLOTS, empty_list, list, resolver},
 	};
+	use byond_heap::walk::TableStats;
+	use rustc_hash::FxHashMap;
+	use serde_json::Value;
 
 	/// `typepath::var` for a group row, which no longer carries the joined
 	/// form - see [`ListGroupRow`]. Every assertion below that used to read

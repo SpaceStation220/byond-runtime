@@ -5,17 +5,6 @@
 //! finds and keeps the ones matching the victim, plus every container-to-
 //! container edge so [`run`] can expand ownership transitively.
 
-use std::fmt;
-
-use byond_heap::{
-	debug_line,
-	raw_types::Value,
-	walk::{self, HeapVisitor, Site},
-};
-use indexmap::IndexSet;
-use rustc_hash::{FxBuildHasher, FxHashMap};
-use serde::Serialize;
-
 // Moved to `byond_heap::walk` with the traversal, but re-exported here because
 // `resolve`, `output` and `hook` all name them through this module, and their
 // `Serialize` shape is this crate's JSON contract with refscanner.dm (pinned by
@@ -24,6 +13,15 @@ pub use byond_heap::walk::{
 	CLIENT_SLOT_EYE, CLIENT_SLOT_IMAGES, CLIENT_SLOT_MOB, CLIENT_SLOT_SCREEN, CLIENT_SLOT_STATOBJ,
 	CLIENT_SLOT_VIRTUAL_EYE, HolderKind, ProcField, TableStats, VIS_CONTENTS_SLOT, VIS_LOCS_SLOT,
 };
+use byond_heap::{
+	debug_line,
+	raw_types::Value,
+	walk::{self, HeapVisitor, Site},
+};
+use indexmap::IndexSet;
+use rustc_hash::{FxBuildHasher, FxHashMap};
+use serde::Serialize;
+use std::fmt;
 
 type FxIndexSet<T> = IndexSet<T, FxBuildHasher>;
 

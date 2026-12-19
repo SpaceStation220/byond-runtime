@@ -26,11 +26,13 @@
 //! literal in `byond_catalog` plus wiring its `scanned` key here - see
 //! `crates/byond-catalog/README.md`.
 
-use std::{
-	collections::{HashMap, HashSet},
-	sync::OnceLock,
-};
-
+// The recipe data itself lives in byond_scan so the verifier harness reads the
+// same copy. Cargo.toml enables only this target's `catalog-*` feature, so the
+// other platform's catalog isn't even compiled into the cdylib.
+#[cfg(target_os = "linux")]
+use byond_catalog::linux as catalog;
+#[cfg(target_os = "windows")]
+use byond_catalog::windows as catalog;
 use byond_scan::{
 	Module, RecipeApplicability, Register, resolve_recipe_with_trace,
 	validation::{
@@ -39,15 +41,12 @@ use byond_scan::{
 		register_displacement_reference_count,
 	},
 };
-// The recipe data itself lives in byond_scan so the verifier harness reads the
-// same copy. Cargo.toml enables only this target's `catalog-*` feature, so the
-// other platform's catalog isn't even compiled into the cdylib.
-#[cfg(target_os = "linux")]
-use byond_catalog::linux as catalog;
-#[cfg(target_os = "windows")]
-use byond_catalog::windows as catalog;
 #[cfg(any(target_os = "windows", target_os = "linux"))]
 use catalog::{CATALOG, CENSUS_CATALOG, COUNT_DELTA};
+use std::{
+	collections::{HashMap, HashSet},
+	sync::OnceLock,
+};
 
 const SUPPORTED_VERSION: u32 = 516;
 
@@ -1648,11 +1647,9 @@ mod coverage_tests {
 
 #[cfg(test)]
 mod forward_validation_tests {
-	use std::collections::{HashMap, HashSet};
-
-	use byond_scan::Module;
-
 	use super::validate_forward_units;
+	use byond_scan::Module;
+	use std::collections::{HashMap, HashSet};
 
 	#[test]
 	fn failed_forward_unit_drops_only_its_own_recipe_keys() {

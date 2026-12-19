@@ -4,14 +4,13 @@
 //! what actually finds a leak. Absolute numbers rarely do - a big type is
 //! usually just a big type.
 
-use parking_lot::Mutex;
-use rustc_hash::FxHashMap;
-
 use crate::{
 	appearances::AppearanceStats,
 	bytes::Sizing,
 	census::{Census, TypeTotals},
 };
+use parking_lot::Mutex;
+use rustc_hash::FxHashMap;
 
 /// The reduced form of a census that a diff needs. Kept instead of the whole
 /// thing so a snapshot does not pin the owner-edge list, which is by far the
