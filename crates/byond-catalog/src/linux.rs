@@ -3057,6 +3057,191 @@ pub const SPEEDUPS_CATALOG: &[Recipe] = &[
 		hops: &[],
 		extract: Extract::Entry,
 	},
+	// Per-turf sight-property cache targets (516.1687 Linux).
+	Recipe {
+		name: "server_view_calc_read_props",
+		versions: SPEEDUPS_RANGE,
+		// ServerViewCalc vtable slot 4: cdecl `(calc, x1, x2, y1, y2,
+		// max_light) -> i32`.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 57 56 53 83 EC 2C 8B 54 24 44 8B 44 24 48 8B 4C 24 4C 0F B7 7C 24 50 66 89 54 24 \
+			 04 8B 74 24 40 66 89 44 24 08 66 89 4C 24 0A 66 89 7C 24 06",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "turf_sight_props",
+		versions: SPEEDUPS_RANGE,
+		// cdecl `(tag, turf_id, *transparent, *light, *area_lit, *infra) ->
+		// *bool`.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 57 56 53 83 EC 24 8B 5C 24 3C 8B 44 24 38 8B 6C 24 44 8B 74 24 4C 53 50 E8 ?? ?? \
+			 ?? ?? 83 C4 10 3B 05 ?? ?? ?? ?? 0F 83 ?? ?? ?? ?? 8B 15 ?? ?? ?? ??",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "image_tracking_cell_flags",
+		versions: SPEEDUPS_RANGE,
+		// `u8 *` indexed by cell_id: nonzero when the cell has a
+		// CellTrackingNode. Anchored on `turf_sight_props`'s cell-flag check
+		// before its bucket lookup.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"A1 ?? ?? ?? ?? 80 3C 18 00 0F 84 ?? ?? ?? ?? 39 1D ?? ?? ?? ?? 0F 86 ?? ?? ?? ?? 0F \
+			 B7 05 ?? ?? ?? ?? 8B 0D ?? ?? ?? ?? 21 D8 0F B7 C0",
+		),
+		hops: &[],
+		extract: Extract::AbsMem(OperandSelect::NthAbsMem(0)),
+	},
+	Recipe {
+		name: "set_locs_appearance",
+		versions: SPEEDUPS_RANGE,
+		// regparm(3): `(al=tag, edx=id, ecx=appearance_id)`.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 57 56 53 89 C3 83 EC 1C 3C 54 77 13 0F B6 C0 89 D6 89 CF FF 24 85 ?? ?? ?? ?? 8D \
+			 74 26 00 90 0F B6 C0 83 EC 08 50 68 ?? ?? ?? ??",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "turf_set_area",
+		versions: SPEEDUPS_RANGE,
+		// cdecl `(Value turf, u32 area_id)`.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"56 53 83 EC 3C F3 0F 7E 44 24 48 8B 5C 24 50 0F 29 44 24 08 FF 74 24 0C FF 74 24 0C \
+			 E8 ?? ?? ?? ?? 83 C4 10 3B 05 ?? ?? ?? ?? 0F 83 ?? ?? ?? ??",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "area_delete",
+		versions: SPEEDUPS_RANGE,
+		// cdecl `(u32 area_id)`.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 89 E5 57 56 8D 45 C4 53 81 EC 88 00 00 00 8B 75 08 50 E8 ?? ?? ?? ?? 83 C4 0C 8D \
+			 45 A0 C6 45 C8 00 6A 04 56 50 C7 45 C4 ?? ?? ?? ?? C7 45 CC 00 00 00 00",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "obj_link_to_loc",
+		versions: SPEEDUPS_RANGE,
+		// regparm(3): `(eax=obj_id, edx=loc_tag, ecx=loc_data)`. Disambiguated
+		// from `mob_link_to_loc` by the area contents-head offset `add eax,
+		// 0x0C` at +0x78.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 57 89 D7 56 53 89 C3 83 EC 3C A1 ?? ?? ?? ?? 39 C3 73 3C 8B 15 ?? ?? ?? ?? 8B 34 \
+			 9A 85 F6 74 2F 89 4C 24 08 89 CD 89 F9 C7 46 48 FF FF 00 00 80 F9 1C 77 1B 0F B6 C9 \
+			 FF 24 8D ?? ?? ?? ?? 90 83 EC 0C 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 C4 10 83 C4 3C 5B \
+			 5E 5F 5D C3 8D B4 26 00 00 00 00 90 8B 4C 24 08 39 0D ?? ?? ?? ?? 76 E4 A1 ?? ?? ?? \
+			 ?? 8B 04 88 85 C0 74 D8 83 C0 0C",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "mob_link_to_loc",
+		versions: SPEEDUPS_RANGE,
+		// regparm(3): `(eax=mob_id, edx=loc_tag, ecx=loc_data)`. Disambiguated
+		// from `obj_link_to_loc` by the area contents-head offset `add eax,
+		// 0x10` at +0x78.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 57 89 D7 56 53 89 C3 83 EC 3C A1 ?? ?? ?? ?? 39 C3 73 3C 8B 15 ?? ?? ?? ?? 8B 34 \
+			 9A 85 F6 74 2F 89 4C 24 08 89 CD 89 F9 C7 46 48 FF FF 00 00 80 F9 1C 77 1B 0F B6 C9 \
+			 FF 24 8D ?? ?? ?? ?? 90 83 EC 0C 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 C4 10 83 C4 3C 5B \
+			 5E 5F 5D C3 8D B4 26 00 00 00 00 90 8B 4C 24 08 39 0D ?? ?? ?? ?? 76 E4 A1 ?? ?? ?? \
+			 ?? 8B 04 88 85 C0 74 D8 83 C0 10",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "obj_unlink_from_loc",
+		versions: SPEEDUPS_RANGE,
+		// regparm(1): `(eax=obj_id) -> i32`. Frame `sub esp, 0x20`.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"3B 05 ?? ?? ?? ?? 0F 83 ?? ?? ?? ?? 57 56 53 89 C3 83 EC 20 A1 ?? ?? ?? ?? 8B 34 98 \
+			 85 F6 0F 84 ?? ?? ?? ?? 0F B6 06 83 E8 01 83 F8 03 76 11 83 C4 20",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "mob_unlink_from_loc",
+		versions: SPEEDUPS_RANGE,
+		// regparm(1): `(eax=mob_id) -> i32`. Frame `sub esp, 0x30`.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"3B 05 ?? ?? ?? ?? 0F 83 ?? ?? ?? ?? 57 56 53 89 C3 83 EC 30 A1 ?? ?? ?? ?? 8B 34 98 \
+			 85 F6 0F 84 ?? ?? ?? ?? 0F B6 06 83 E8 01 83 F8 03 76 11 83 C4 30",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "map_resize",
+		versions: SPEEDUPS_RANGE,
+		// cdecl `(maxx, maxy, maxz)`.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 89 E5 57 56 53 81 EC CC 00 00 00 8B 5D 10 8B 55 08 C6 85 50 FF FF FF 00 0F BF 35 \
+			 ?? ?? ?? ?? 8B 4D 0C 0F B7 C2 89 B5 78 FF FF FF 0F B7 F9 66 89 75 9A",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "area_table_count",
+		versions: SPEEDUPS_RANGE,
+		// `u32` capacity of `area_table_ptr`, extracted from
+		// `obj_link_to_loc`'s area arm.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"8B 4C 24 08 39 0D ?? ?? ?? ?? 76 E4 A1 ?? ?? ?? ?? 8B 04 88 85 C0 74 D8 83 C0 0C",
+		),
+		hops: &[],
+		extract: Extract::AbsMem(OperandSelect::NthAbsMem(0)),
+	},
+	Recipe {
+		name: "atom_a_table_count",
+		versions: SPEEDUPS_RANGE,
+		// `u32` capacity of `atom_a_table_ptr`, from `obj_unlink_from_loc`'s
+		// entry bounds check.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"3B 05 ?? ?? ?? ?? 0F 83 ?? ?? ?? ?? 57 56 53 89 C3 83 EC 20 A1 ?? ?? ?? ?? 8B 34 98 \
+			 85 F6 0F 84 ?? ?? ?? ?? 0F B6 06 83 E8 01 83 F8 03 76 11 83 C4 20",
+		),
+		hops: &[],
+		extract: Extract::AbsMem(OperandSelect::NthAbsMem(0)),
+	},
+	Recipe {
+		name: "atom_b_table_count",
+		versions: SPEEDUPS_RANGE,
+		// `u32` capacity of `atom_b_table_ptr`, from `mob_unlink_from_loc`'s
+		// entry bounds check.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"3B 05 ?? ?? ?? ?? 0F 83 ?? ?? ?? ?? 57 56 53 89 C3 83 EC 30 A1 ?? ?? ?? ?? 8B 34 98 \
+			 85 F6 0F 84 ?? ?? ?? ?? 0F B6 06 83 E8 01 83 F8 03 76 11 83 C4 30",
+		),
+		hops: &[],
+		extract: Extract::AbsMem(OperandSelect::NthAbsMem(0)),
+	},
 ];
 
 // These masks were derived on current Linux builds because auxtools' old Linux

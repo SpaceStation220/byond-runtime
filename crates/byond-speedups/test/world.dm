@@ -307,6 +307,149 @@
 /turf/speedups_open
 	density = 0
 
+/turf/speedups_opaque
+	opacity = 1
+
+/area/speedups_dark
+	luminosity = 0
+
+/area/speedups_lit
+	luminosity = 1
+
+/area/speedups_opaque_area
+	opacity = 1
+	luminosity = 0
+
+/obj/speedups_blocker
+	opacity = 1
+
+/obj/speedups_lamp
+	luminosity = 4
+
+/obj/speedups_infra
+	infra_luminosity = 3
+
+/mob/speedups_seer
+	see_infrared = 1
+
+/proc/speedups_flush_view(turf/T)
+	return length(view(1, T))
+
+/proc/speedups_sight_cache(mode)
+	var/z = world.maxz + 1
+	world.maxz = z
+	var/area/speedups_dark/dark_a = new
+	var/area/speedups_lit/lit_a = new
+	var/area/speedups_opaque_area/op_a = new
+	for(var/x in 1 to 15)
+		for(var/y in 1 to 15)
+			var/turf/T = new /turf/speedups_open(locate(x, y, z))
+			T.luminosity = 0
+			dark_a.contents += T
+	var/turf/center = locate(8, 8, z)
+	var/turf/corner = locate(1, 1, z)
+	var/turf/target_t = locate(8, 11, z)
+	var/mob/speedups_thing/listener = new(target_t)
+	var/mob/speedups_seer/seer = new(center)
+	var/list/rows = list()
+
+	// Baseline in dark area, then pure visual edits (filtered)
+	rows += speedups_view_row("sc_dark_v", view(5, center))
+	rows += speedups_view_row("sc_dark_h", hearers(5, center))
+	center.icon_state = "noop_visual"
+	center.dir = NORTH
+	listener.name = "noop_mob"
+	var/obj/speedups_thing/plain = new(locate(8, 9, z))
+	plain.loc = locate(8, 10, z)
+	del(plain)
+	rows += speedups_view_row("sc_after_noop", view(5, center))
+
+	// Lit obj enters, changes luminosity, leaves/deletes
+	var/obj/speedups_lamp/lamp = new(locate(8, 9, z))
+	rows += speedups_view_row("sc_lamp_on", view(5, center))
+	lamp.luminosity = 0
+	rows += speedups_view_row("sc_lamp_dim", view(5, center))
+	lamp.luminosity = 4
+	rows += speedups_view_row("sc_lamp_back", view(5, center))
+	del(lamp)
+	rows += speedups_view_row("sc_lamp_del", view(5, center))
+
+	// Infrared obj with see_infrared mob vs plain turf viewer
+	var/obj/speedups_infra/inf_o = new(locate(8, 10, z))
+	rows += speedups_view_row("sc_infra_seer", view(5, seer))
+	rows += speedups_view_row("sc_infra_plain", view(5, center))
+	inf_o.infra_luminosity = 0
+	rows += speedups_view_row("sc_infra_off", view(5, seer))
+	del(inf_o)
+
+	// Area luminosity and opacity edits (O(1) area_sight updates)
+	dark_a.luminosity = 1
+	rows += speedups_view_row("sc_area_lit", view(5, center))
+	dark_a.opacity = 1
+	speedups_flush_view(corner)
+	rows += speedups_view_row("sc_area_op", hearers(5, center))
+	dark_a.opacity = 0
+	speedups_flush_view(corner)
+	rows += speedups_view_row("sc_area_clear", hearers(5, center))
+
+	// Opaque obj wall blocks and unblocks
+	var/list/wall_objs = list()
+	for(var/x in 3 to 13)
+		wall_objs += new /obj/speedups_blocker(locate(x, 10, z))
+	speedups_flush_view(corner)
+	rows += speedups_view_row("sc_objwall_v", view(5, center))
+	rows += speedups_view_row("sc_objwall_h", hearers(5, center))
+	for(var/obj/O in wall_objs)
+		O.opacity = 0
+	speedups_flush_view(corner)
+	rows += speedups_view_row("sc_objwall_op0", hearers(5, center))
+	for(var/obj/O in wall_objs)
+		del(O)
+
+	// turf_replace with opaque turf then back to open
+	for(var/x in 3 to 13)
+		new /turf/speedups_opaque(locate(x, 10, z))
+	speedups_flush_view(corner)
+	rows += speedups_view_row("sc_trepl_wall", hearers(5, center))
+	for(var/x in 3 to 13)
+		var/turf/T = new /turf/speedups_open(locate(x, 10, z))
+		dark_a.contents += T
+	speedups_flush_view(corner)
+	rows += speedups_view_row("sc_trepl_open", hearers(5, center))
+
+	// turf_set_area + area_delete + area id reuse
+	for(var/x in 3 to 13)
+		op_a.contents += locate(x, 10, z)
+	speedups_flush_view(corner)
+	rows += speedups_view_row("sc_tsetarea", hearers(5, center))
+	del(op_a)
+	speedups_flush_view(corner)
+	rows += speedups_view_row("sc_areadel", hearers(5, center))
+	var/area/speedups_lit/reused_a = new
+	reused_a.contents += locate(8, 10, z)
+	rows += speedups_view_row("sc_areareuse", view(5, center))
+	del(reused_a)
+	del(lit_a)
+
+	// Stale hearers() fix check (not in shared digest: stock off mode keeps the bug)
+	if(mode != "off")
+		speedups_flush_view(corner)
+		var/list/before_wall = hearers(5, center)
+		var/list/stale_wall = list()
+		for(var/x in 3 to 13)
+			stale_wall += new /obj/speedups_blocker(locate(x, 10, z))
+		// Same center immediately, no intervening view from another turf:
+		var/list/after_wall = hearers(5, center)
+		if(!(listener in before_wall) || (listener in after_wall))
+			world.log << "SPEEDUPS_TEST_FAILED: stale hearers() fix failed (before=[listener in before_wall] after=[listener in after_wall])"
+			rows += "STALE_FAIL"
+		for(var/obj/O in stale_wall)
+			del(O)
+
+	del(seer)
+	del(listener)
+	return jointext(rows, ";")
+
 /mob/speedups_pf_dense
 	density = 1
 
@@ -393,12 +536,13 @@
 	var/proc_names = speedups_proc_names()
 	var/icons = speedups_icon_copies()
 	var/pathfind = speedups_pathfind()
+	var/sight_cache = speedups_sight_cache(mode)
 
 	var/stats = call_ext(speedups_dll(), "byond_speedups_stats")()
 	world.log << "SPEEDUPS_TEST_MODE: [mode]"
 	world.log << "SPEEDUPS_TEST_STATS: [stats]"
 	world.log << "SPEEDUPS_TEST_LOOKUPS: [count] strings, [misses] not found again"
-	world.log << "SPEEDUPS_TEST_DIGEST: [speedups_digest()];[views];[turf_vars];[proc_names];[icons];[pathfind]"
+	world.log << "SPEEDUPS_TEST_DIGEST: [speedups_digest()];[views];[turf_vars];[proc_names];[icons];[pathfind];[sight_cache]"
 
 	var/failures = 0
 	failures += speedups_expect(misses == 0, "[misses] of [count] strings were not found again")
@@ -450,6 +594,17 @@
 	failures += speedups_expect(findtext(pathfind, "pf_min_0=1/5"), "pathfind open path wrong: [pathfind]")
 	failures += speedups_expect(findtext(pathfind, "pf_nondense=5"), "pathfind non-dense path wrong: [pathfind]")
 	failures += speedups_expect(findtext(pathfind, "pf_step=1/4/10"), "pathfind step_to wrong: [pathfind]")
+	if(mode != "off")
+		failures += speedups_expect(speedups_stat(stats, "sight_cache_hits") > 0, "sight_cache had 0 hits")
+		failures += speedups_expect(speedups_stat(stats, "sight_cache_refills") > 0, "sight_cache had 0 refills")
+		failures += speedups_expect(speedups_stat(stats, "sight_cache_invalidations") > 0, "sight_cache had 0 invalidations")
+		failures += speedups_expect(speedups_stat(stats, "sight_cache_filtered") > 0, "sight_cache filtered 0 no-ops")
+		failures += speedups_expect(speedups_stat(stats, "sight_cache_mismatches") == 0, "sight_cache disagreed with stock turf_sight_props")
+		failures += speedups_expect(!findtext(sight_cache, "STALE_FAIL"), "sight_cache stale hearers() fix failed")
+		if(mode == "check")
+			failures += speedups_expect(speedups_stat(stats, "sight_cache_checked") > 0, "sight_cache checked 0 cells in check mode")
+	else
+		failures += speedups_expect(speedups_stat(stats, "sight_cache_hits") == 0, "sight_cache counted hits when off")
 	failures += speedups_turf_slots()
 	var/rebuilds = speedups_stat(stats, "rebuilds")
 	switch(mode)
@@ -482,9 +637,17 @@
 	var/before = trimtext(file2text(REBOOT_MARKER))
 	fdel(REBOOT_MARKER)
 	var/proc_names = md5(speedups_proc_names())
+	// Exercise sight cache across a world reboot too
+	world.maxx = 15
+	world.maxy = 15
+	world.maxz = 1
+	var/list/post_reboot_v = view(4, locate(8, 8, 1))
 	var/stats = call_ext(speedups_dll(), "byond_speedups_stats")()
 	world.log << "SPEEDUPS_TEST_REBOOT_STATS: [stats]"
 	var/failures = speedups_expect(proc_names == before, "proc lookups answered differently after the reboot")
+	failures += speedups_expect(length(post_reboot_v) > 0, "view() empty after reboot")
+	if(mode != "off")
+		failures += speedups_expect(speedups_stat(stats, "sight_cache_mismatches") == 0, "sight_cache mismatched after reboot")
 	failures += speedups_procshare_stats(mode, stats)
 	if(mode != "off")
 		failures += speedups_expect(speedups_stat(stats, "procshare_merges") > 0, "no table was merged through procshare after the reboot")

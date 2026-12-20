@@ -19,6 +19,9 @@
 //! - a flat tile-grid A* replacement for BYOND's built-in pathfinder
 //!   (`pathfind`, backing `step_to`, `get_step_to`, `get_steps_to`, and
 //!   `walk_to`);
+//! - a per-turf and per-area sight-property cache behind `view()`, `oview()`,
+//!   `viewers()`, `oviewers()`, `hearers()`, `ohearers()`, and `dview()`
+//!   (`sight_cache`);
 //! - not a speedup: a guard that stops a stale player connection from taking
 //!   over the hub connection's socket, which drops other players with a
 //!   sequence number error (`hub_socket_guard`).
@@ -55,6 +58,8 @@ mod proc_name_lookup;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod procshare;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
+mod sight_cache;
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod split_value_loads;
 mod string_rebuild;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
@@ -85,6 +90,7 @@ fn install_all() -> Result<(), String> {
 		procshare::install(),
 		proc_name_lookup::install(),
 		pathfind::install(),
+		sight_cache::install(),
 	]
 	.into_iter()
 	.chain(map_send::install())
@@ -124,7 +130,7 @@ fn byond_return(text: String) -> *const c_char {
 fn summary() -> String {
 	#[cfg(all(target_os = "linux", target_arch = "x86"))]
 	return format!(
-		"{} {} {} {} {} {} {} {} {} {} {}",
+		"{} {} {} {} {} {} {} {} {} {} {} {}",
 		string_rebuild::summary(),
 		split_value_loads::summary(),
 		integer_truth_test::summary(),
@@ -135,7 +141,8 @@ fn summary() -> String {
 		icon_frame_share::summary(),
 		proc_name_lookup::summary(),
 		procshare::summary(),
-		pathfind::summary()
+		pathfind::summary(),
+		sight_cache::summary()
 	);
 	#[cfg(not(all(target_os = "linux", target_arch = "x86")))]
 	string_rebuild::summary()
@@ -145,6 +152,8 @@ fn summary() -> String {
 // Returns "SUCCESS" or why the patches were not installed.
 #[unsafe(no_mangle)]
 pub extern "C" fn byond_speedups_init(_argc: c_int, _argv: *const *const c_char) -> *const c_char {
+	#[cfg(all(target_os = "linux", target_arch = "x86"))]
+	sight_cache::on_reboot();
 	byond_return(install().map_or_else(|err| err, |()| "SUCCESS".to_owned()))
 }
 

@@ -7851,6 +7851,76 @@ pub const EXPECT_LINUX: &[Expect] = &[
 			(1690, 0x437010),
 		],
 	},
+	Expect {
+		name: "server_view_calc_read_props",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x2BDB50)],
+	},
+	Expect {
+		name: "turf_sight_props",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x2E9A40)],
+	},
+	Expect {
+		name: "image_tracking_cell_flags",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x7F8244)],
+	},
+	Expect {
+		name: "set_locs_appearance",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x312F90)],
+	},
+	Expect {
+		name: "turf_set_area",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x3139D0)],
+	},
+	Expect {
+		name: "area_delete",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x31EE70)],
+	},
+	Expect {
+		name: "obj_link_to_loc",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x30E310)],
+	},
+	Expect {
+		name: "mob_link_to_loc",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x30E580)],
+	},
+	Expect {
+		name: "obj_unlink_from_loc",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x311760)],
+	},
+	Expect {
+		name: "mob_unlink_from_loc",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x333030)],
+	},
+	Expect {
+		name: "map_resize",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x336E90)],
+	},
+	Expect {
+		name: "area_table_count",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x7F816C)],
+	},
+	Expect {
+		name: "atom_a_table_count",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x7F8174)],
+	},
+	Expect {
+		name: "atom_b_table_count",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x7F817C)],
+	},
 ];
 
 // RECORDER_CATALOG. Each primary shares its table with its altsig, so the two

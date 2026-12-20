@@ -22,6 +22,8 @@ DreamDaemon speed patches that have nothing to do with compiling procs, all on
   buffer per frame (dmfast's `iconcopy`, here with no call or stub left in the loop);
 - a flat tile-grid A* replacement for BYOND's built-in pathfinder (`pathfind_step_dir`, backing
   `step_to`, `get_step_to`, `get_steps_to`, and `walk_to`);
+- a per-turf and per-area sight-property cache behind `view()`, `oview()`, `viewers()`,
+  `oviewers()`, `hearers()`, `ohearers()`, and `dview()` (`sight_cache`);
 - not a speedup: a guard against innocent players being dropped with "Sequence number N
   expected but 42 received" (a rewrite of dmfast's `hubsock` that covers more sites).
 
@@ -488,6 +490,45 @@ compares with the walk over the copies; the first disagreement goes to stderr.
   first round in `check`.
 - **Written while the game runs, and not atomically.** Install during init.
 
+## Sight-property cache
+
+`view()`, `oview()`, `viewers()`, `oviewers()`, `hearers()`, `ohearers()`, and `dview()` all fill
+`server_view_calc` through `server_view_calc_read_props`, which calls `turf_sight_props` for every
+cell in the view rectangle on every call. Each call chases the turf slot, its area, its appearance,
+and every direct mob and obj with its appearance to compute four bytes (`transparent`, `light`,
+`area_lit`, `infra`).
+
+`src/sight_cache.rs` detours `server_view_calc_read_props` and keeps an 8-byte lazy-dirty entry
+per map cell (local opacity, light, infra, and `area_id`) plus a 4-byte lazy-dirty entry per area:
+
+- **O(1) area updates:** changing an area's `opacity`, `luminosity`, or `infra_luminosity` dirties
+  one area entry instead of scanning the map.
+- **Invalidation filters:** `set_locs_appearance` skips dirtying when `(opacity, luminosity,
+  infra_luminosity)` did not change (so `icon_state`, `overlays`, `underlays`, `dir`, `layer`, and
+  `color` edits are free); `obj_link_to_loc`, `mob_link_to_loc`, `obj_unlink_from_loc`, and
+  `mob_unlink_from_loc` skip dirtying when the moving atom has `opacity == 0`, `luminosity == 0`,
+  and `(i8)infra_luminosity <= 0`.
+- **Other writers:** `turf_set_area`, a call-site redirect inside `turf_replace` (at `+0x118`,
+  avoiding replay-recorder's entry detour and 36-byte recipe mask), two post-`Del()` call-site
+  redirects inside `area_delete`, and `map_resize` (plus pointer/count checks on every read and a
+  reboot reset from `byond_speedups_init`).
+- **Stale `hearers()` / `viewers()` bug fix:** BYOND only clears `result_flags` when `params_dirty`
+  is set, so two calls in a row from the same center keep a newly walled-off mob. This clears
+  `result_flags` when `params_dirty == 0`.
+
+Switch: `BYOND_SPEEDUPS_SIGHT_CACHE`, taking `on` (also unset), `check`, or `off`. In `check` mode
+every cell in the rectangle is also computed by stock `turf_sight_props` and compared byte for byte;
+the first mismatch is written to stderr.
+
+Measured on 516.1687 Linux with a synthetic 45x45 moving-center `hearers()` probe (all other
+speedups off, 20,000 r=7 calls and 5,000 r=15 calls):
+
+| Objs per turf | r=7 off -> on | r=15 off -> on |
+|---:|---|---|
+| 0 | 8.94 -> 8.26 us (-7.6%) | 36.18 -> 33.29 us (-8.0%) |
+| 2 | 14.28 -> 11.86 us (-16.9%) | 68.19 -> 50.18 us (-26.4%) |
+| 8 | 21.54 -> 12.16 us (-43.6%) | 106.86 -> 51.60 us (-51.7%) |
+
 ## Turf slot probe
 
 Not a patch. A turf slot is one record per distinct look (type, appearance, area and a little
@@ -557,8 +598,9 @@ tracy's zone times the cheaper rebuild.
 | `off` | installs nothing |
 
 Anything else is an error, so a typo does not run as `on`. The five map
-switches, `BYOND_SPEEDUPS_LOC_LIST_INDEX`, `BYOND_SPEEDUPS_PROC_NAME_LOOKUP` and `BYOND_SPEEDUPS_PROCSHARE` take the same three values. The other six take
-`on` (also unset) or `off`, with the same rule.
+switches, `BYOND_SPEEDUPS_LOC_LIST_INDEX`, `BYOND_SPEEDUPS_PROC_NAME_LOOKUP`,
+`BYOND_SPEEDUPS_PROCSHARE`, `BYOND_SPEEDUPS_PATHFIND`, and `BYOND_SPEEDUPS_SIGHT_CACHE` take the
+same three values. The other six take `on` (also unset) or `off`, with the same rule.
 
 `byond_speedups_stats` returns one line of `key=value` pairs: `rebuilds`,
 `fast` (rebuilds that took the walk's order), `check_matched`,
@@ -595,7 +637,9 @@ have), `procshare_entries` (entries in BYOND's type tables now, read from every 
 `procshare_merges` (merges through the stand-in, one per type with a parent each reboot),
 `procshare_remembered` and `procshare_walked` (lookups answered from a slot, and by a walk),
 `procshare_frees` (tables freed by a teardown) and, in `check` mode, `procshare_checked` and
-`procshare_mismatched`.
+`procshare_mismatched`. Then `pathfind` and its counters, followed by `sight_cache_mode`,
+`sight_cache_hits`, `sight_cache_refills`, `sight_cache_invalidations`, `sight_cache_filtered`,
+`sight_cache_resets`, `sight_cache_checked`, and `sight_cache_mismatches`.
 
 byond-re has a bpftrace script that times each rebuild, and it probes the same
 call (`0x2D52AD`). It has not been tried with this patch installed; do not run
