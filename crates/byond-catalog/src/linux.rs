@@ -3242,6 +3242,34 @@ pub const SPEEDUPS_CATALOG: &[Recipe] = &[
 		hops: &[],
 		extract: Extract::AbsMem(OperandSelect::NthAbsMem(0)),
 	},
+	Recipe {
+		name: "hearers_collect_turf",
+		versions: SPEEDUPS_RANGE,
+		// Register args (`eax=tag, edx=data, ecx=array`) plus 6 stack dwords;
+		// `[esp+24]` is `cell_flags` (bit 2 = seen). Sole caller
+		// `hearers_range_list_build`.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 66 0F 6E C0 66 0F 6E CA 57 66 0F 62 C1 56 66 0F 7E C0 89 CE 53 0F B6 C0 83 E8 01 \
+			 83 EC 2C 8B 4C 24 54 8B 7C 24 50 66 0F D6 44 24 08",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "view_calc_compute",
+		versions: SPEEDUPS_RANGE,
+		// Base ViewCalc visibility math, cdecl `(this)`. Contains the
+		// wall-corner scratch allocation (`+0xBDC`), duplicate `memset`
+		// (`+0xBF6`), and free (`+0xF65`).
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 57 56 53 83 EC 5C 8B 44 24 70 C6 44 24 4F 00 0F B7 40 08 66 89 44 24 3E 8B 44 24 \
+			 70 8B 40 0C 89 44 24 14 8B 44 24 70 0F B6 40 0A",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
 ];
 
 // These masks were derived on current Linux builds because auxtools' old Linux

@@ -515,19 +515,38 @@ per map cell (local opacity, light, infra, and `area_id`) plus a 4-byte lazy-dir
 - **Stale `hearers()` / `viewers()` bug fix:** BYOND only clears `result_flags` when `params_dirty`
   is set, so two calls in a row from the same center keep a newly walled-off mob. This clears
   `result_flags` when `params_dirty == 0`.
+- **Unseen-cell skip in `hearers_collect_turf`:** a 27-byte entry stub tests bit 2 (`seen`) of the
+  `cell_flags` argument (`[esp+24]`) and returns immediately when clear. Stock walks the turf's obj
+  and mob chains and discards every entry when that bit is clear.
+- **Wall-corner scratch buffer reuse in `view_calc_compute`:** redirects the wall-corner pass's
+  `operator new[]` (`+0xBDC`) and `operator delete[]` (`+0xF65`) to a thread-local `Vec<u8>` and
+  drops the second of two identical back-to-back `memset(ptr, 0, size)` calls (`+0xBF6`).
 
 Switch: `BYOND_SPEEDUPS_SIGHT_CACHE`, taking `on` (also unset), `check`, or `off`. In `check` mode
 every cell in the rectangle is also computed by stock `turf_sight_props` and compared byte for byte;
 the first mismatch is written to stderr.
 
-Measured on 516.1687 Linux with a synthetic 45x45 moving-center `hearers()` probe (all other
-speedups off, 20,000 r=7 calls and 5,000 r=15 calls):
+Verified on 516.1687 Linux:
+- Crate test suite (`off`, `on`, `check`, plus reboot): 16,391 cells checked, 0 mismatches.
+- Seeded 50,000-op randomized fuzz world (spawns, moves, nested containers, deletes, appearance /
+  `mutable_appearance` / overlay / `animate()` edits, turf replacements, area swaps and deletes,
+  sight flag changes, live map resizes, and 7,703 `view`/`oview`/`hearers`/`ohearers`/`viewers`/
+  `oviewers` queries): 494,482 cells checked, 0 mismatches, and bit-identical query digests across
+  `off`, `on`, and `check`.
+- Coexistence with `libreplay_recorder.so` in one DreamDaemon process in both load orders
+  (`byond-speedups` first and `replay-recorder` first): both initialize and run with 0 errors and
+  0 mismatches.
 
-| Objs per turf | r=7 off -> on | r=15 off -> on |
-|---:|---|---|
-| 0 | 8.94 -> 8.26 us (-7.6%) | 36.18 -> 33.29 us (-8.0%) |
-| 2 | 14.28 -> 11.86 us (-16.9%) | 68.19 -> 50.18 us (-26.4%) |
-| 8 | 21.54 -> 12.16 us (-43.6%) | 106.86 -> 51.60 us (-51.7%) |
+Measured on 516.1687 Linux with a synthetic 45x45 moving-center `hearers()` probe (all other
+speedups off, median of 3 runs, 4,000 r=7 calls and 1,500 r=15 calls):
+
+| Layout | Objs per turf | r=7 off -> on | r=15 off -> on |
+|---|---:|---|---|
+| Open room | 0 | 9.88 -> 9.19 us (-7.0%) | 43.26 -> 39.78 us (-8.0%) |
+| Open room | 2 | 14.55 -> 11.91 us (-18.1%) | 69.03 -> 51.86 us (-24.9%) |
+| Open room | 8 | 21.70 -> 12.47 us (-42.5%) | 103.00 -> 55.30 us (-46.3%) |
+| Walled 6x6 rooms | 2 | 14.88 -> 11.24 us (-24.5%) | 69.68 -> 47.25 us (-32.2%) |
+| Walled 6x6 rooms | 8 | 21.83 -> 11.61 us (-46.8%) | 102.58 -> 48.76 us (-52.5%) |
 
 ## Turf slot probe
 
@@ -639,7 +658,8 @@ have), `procshare_entries` (entries in BYOND's type tables now, read from every 
 `procshare_frees` (tables freed by a teardown) and, in `check` mode, `procshare_checked` and
 `procshare_mismatched`. Then `pathfind` and its counters, followed by `sight_cache_mode`,
 `sight_cache_hits`, `sight_cache_refills`, `sight_cache_invalidations`, `sight_cache_filtered`,
-`sight_cache_resets`, `sight_cache_checked`, and `sight_cache_mismatches`.
+`sight_cache_resets`, `sight_cache_checked`, `sight_cache_mismatches`,
+`sight_cache_unseen_skipped`, and `sight_cache_scratch_reused`.
 
 byond-re has a bpftrace script that times each rebuild, and it probes the same
 call (`0x2D52AD`). It has not been tried with this patch installed; do not run

@@ -17,18 +17,19 @@
 //! here whenever `params_dirty` is clear.
 
 use crate::code::{
-	Mode, byond_module, detour, expect_mask, mode, pin_library, point_call_at, rel32_target,
-	require_checked_build, resolve,
+	JMP, Mode, byond_module, detour, expect_mask, mode, pin_library, point_call_at, rel32,
+	rel32_target, require_checked_build, resolve, write_code,
 };
 use byond_catalog::linux::{
 	CATALOG, CENSUS_CATALOG, JIT_CATALOG, RECORDER_CATALOG, SPEEDUPS_CATALOG,
 };
 use byond_scan::{Module, Recipe, resolve_recipe};
+use retour::RawDetour;
 use std::{
 	arch::naked_asm,
-	cell::UnsafeCell,
+	cell::{RefCell, UnsafeCell},
 	io::Write,
-	ptr,
+	mem, ptr,
 	sync::{
 		OnceLock,
 		atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering::Relaxed},
@@ -87,6 +88,16 @@ const NODE_MOB_HEAD: usize = 0x0C;
 const TURF_REPLACE_ID_CALL: usize = 0x118;
 const AREA_DELETE_APP_DEC_CALL: usize = 0x130;
 const AREA_DELETE_TURF_NOTIFY_CALL: usize = 0x22B;
+
+// Wall-corner scratch buffer sites inside `view_calc_compute` on 516.1687
+// Linux: stock runs `operator new[]` (+0xBDC), `memset` (+0xBEE), a second
+// duplicate `memset` (+0xBF6), and `operator delete[]` (+0xF65) on every call.
+const VIEW_CALC_SCRATCH_ALLOC: usize = 0xBDC;
+const VIEW_CALC_DUP_MEMSET: usize = 0xBF6;
+const VIEW_CALC_SCRATCH_FREE: usize = 0xF65;
+// Replaces `push ebx; push 0; push esi; call memset` (9 bytes) while keeping
+// the stack pointer identical for the `mov eax, [esp+0x80]` right after.
+const SKIP_DUP_MEMSET: [u8; 9] = [0x83, 0xEC, 0x0C, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90];
 
 type TurfSightPropsFn =
 	unsafe extern "C" fn(u32, u32, *mut u8, *mut u8, *mut u8, *mut u8) -> *mut u8;
@@ -244,7 +255,13 @@ static FILTERED: AtomicU64 = AtomicU64::new(0);
 static RESETS: AtomicU64 = AtomicU64::new(0);
 static CHECKED: AtomicU64 = AtomicU64::new(0);
 static MISMATCHES: AtomicU64 = AtomicU64::new(0);
+static UNSEEN_SKIPPED: AtomicU64 = AtomicU64::new(0);
+static SCRATCH_REUSED: AtomicU64 = AtomicU64::new(0);
 static LOGGED_MISMATCH: AtomicBool = AtomicBool::new(false);
+
+thread_local! {
+	static WALL_SCRATCH: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) };
+}
 
 /// # Safety
 /// `addr` must be readable and hold a `T`.
@@ -295,10 +312,15 @@ pub fn install() -> Result<(), String> {
 	let obj_unlink = resolve(&module, build, SPEEDUPS_CATALOG, "obj_unlink_from_loc")?;
 	let mob_unlink = resolve(&module, build, SPEEDUPS_CATALOG, "mob_unlink_from_loc")?;
 	let map_resize = resolve(&module, build, SPEEDUPS_CATALOG, "map_resize")?;
+	let hearers_collect = resolve(&module, build, SPEEDUPS_CATALOG, "hearers_collect_turf")?;
+	let view_calc_compute = resolve(&module, build, SPEEDUPS_CATALOG, "view_calc_compute")?;
 
 	let turf_replace_id_site = turf_replace + TURF_REPLACE_ID_CALL;
 	let area_delete_dec_site = area_delete + AREA_DELETE_APP_DEC_CALL;
 	let area_delete_notify_site = area_delete + AREA_DELETE_TURF_NOTIFY_CALL;
+	let scratch_alloc_site = view_calc_compute + VIEW_CALC_SCRATCH_ALLOC;
+	let scratch_dup_memset_site = view_calc_compute + VIEW_CALC_DUP_MEMSET;
+	let scratch_free_site = view_calc_compute + VIEW_CALC_SCRATCH_FREE;
 
 	// Verify every target is stock before mutating any byte.
 	expect_mask(
@@ -343,6 +365,22 @@ pub fn install() -> Result<(), String> {
 		map_resize,
 		"55 89 E5 57 56 53 81 EC CC 00 00 00",
 		"map_resize",
+	)?;
+	expect_mask(
+		hearers_collect,
+		"55 66 0F 6E C0 66 0F 6E CA 57",
+		"hearers_collect_turf",
+	)?;
+	expect_mask(
+		scratch_alloc_site,
+		"E8 ?? ?? ?? ?? 89 44 24 1C 83 C4 0C 89 C6 53 6A 00 50 E8 ?? ?? ?? ?? 83 C4 0C 53 6A 00 \
+		 56 E8 ?? ?? ?? ??",
+		"view_calc_compute wall-corner alloc/memset",
+	)?;
+	expect_mask(
+		scratch_free_site,
+		"E8 ?? ?? ?? ?? 83 C4 10 E9 ?? ?? ?? ??",
+		"view_calc_compute wall-corner free",
 	)?;
 
 	let turf_id_if_turf_addr = rel32_target(turf_replace_id_site);
@@ -462,16 +500,89 @@ pub fn install() -> Result<(), String> {
 		"server_view_calc_read_props",
 	)?;
 
+	// Skip `hearers_collect_turf` immediately when `cell_flags` (`[esp+24]`)
+	// lacks bit 2 (`seen`): stock walks every obj and mob chain and discards
+	// every item.
+	install_hearers_unseen_skip(hearers_collect)?;
+
+	// Reuse a thread-local scratch buffer for `view_calc_compute`'s wall-corner
+	// pass and drop its duplicate `memset`.
+	point_call_at(scratch_alloc_site, wall_corner_alloc as *const () as usize)?;
+	write_code(scratch_dup_memset_site, &SKIP_DUP_MEMSET)?;
+	point_call_at(scratch_free_site, wall_corner_free as *const () as usize)?;
+
 	INSTALLED.store(true, Relaxed);
 	Ok(())
 }
+
+fn build_hearers_unseen_skip_bytes(counter_addr: usize) -> [u8; 22] {
+	let lo = (counter_addr as u32).to_le_bytes();
+	let hi = ((counter_addr + 4) as u32).to_le_bytes();
+	[
+		// test byte ptr [esp + 24], 2
+		0xF6, 0x44, 0x24, 0x18, 0x02,
+		// jnz +15 (past add + adc + ret into the jmp trampoline)
+		0x75, 0x0F, // add dword ptr [lo], 1
+		0x83, 0x05, lo[0], lo[1], lo[2], lo[3], 0x01, // adc dword ptr [hi], 0
+		0x83, 0x15, hi[0], hi[1], hi[2], hi[3], 0x00, // ret
+		0xC3,
+	]
+}
+
+fn install_hearers_unseen_skip(hearers_collect: usize) -> Result<(), String> {
+	// `RawDetour::new` checks that the destination address is executable before
+	// returning the trampoline, so allocate RWX first and drop write permission
+	// once the stub is written.
+	let mut page = region::alloc(1, region::Protection::READ_WRITE_EXECUTE)
+		.map_err(|err| format!("could not allocate hearers skip stub page: {err}"))?;
+	let base = page.as_mut_ptr::<u8>();
+	let stub_addr = base as usize;
+	// SAFETY: `hearers_collect` entry checked by `expect_mask`; `stub_addr` is
+	// populated before the detour is enabled.
+	let hearers_detour =
+		unsafe { RawDetour::new(hearers_collect as *const (), stub_addr as *const ()) }
+			.map_err(|err| format!("could not build the hearers_collect_turf detour: {err}"))?;
+	let trampoline = hearers_detour.trampoline() as *const () as usize;
+	let prefix = build_hearers_unseen_skip_bytes(&raw const UNSEEN_SKIPPED as usize);
+	let mut stub = [0u8; 27];
+	stub[..22].copy_from_slice(&prefix);
+	stub[22] = JMP;
+	stub[23..27].copy_from_slice(&rel32(stub_addr + 22, trampoline));
+	// SAFETY: fresh page we own; `stub` is 27 bytes, well inside a page.
+	unsafe {
+		ptr::copy_nonoverlapping(stub.as_ptr(), base, stub.len());
+		region::protect(base, page.len(), region::Protection::READ_EXECUTE)
+			.map_err(|err| format!("could not make hearers skip stub executable: {err}"))?;
+	}
+	mem::forget(page);
+	// SAFETY: stub page is now RX and stays alive for the process lifetime.
+	unsafe { hearers_detour.enable() }
+		.map_err(|err| format!("could not enable the hearers_collect_turf detour: {err}"))?;
+	mem::forget(hearers_detour);
+	Ok(())
+}
+
+extern "C" fn wall_corner_alloc(bytes: usize) -> *mut u8 {
+	SCRATCH_REUSED.fetch_add(1, Relaxed);
+	WALL_SCRATCH.with(|cell| {
+		let mut buf = cell.borrow_mut();
+		let need = bytes.max(4);
+		if buf.len() < need {
+			buf.resize(need, 0);
+		}
+		buf.as_mut_ptr()
+	})
+}
+
+extern "C" fn wall_corner_free(_ptr: *mut u8) {}
 
 pub fn summary() -> String {
 	let label = MODE_LABEL.get().copied().unwrap_or("off");
 	format!(
 		"sight_cache_mode={label} sight_cache_hits={} sight_cache_refills={} \
 		 sight_cache_invalidations={} sight_cache_filtered={} sight_cache_resets={} \
-		 sight_cache_checked={} sight_cache_mismatches={}",
+		 sight_cache_checked={} sight_cache_mismatches={} sight_cache_unseen_skipped={} \
+		 sight_cache_scratch_reused={}",
 		HITS.load(Relaxed),
 		REFILLS.load(Relaxed),
 		INVALIDATIONS.load(Relaxed),
@@ -479,6 +590,8 @@ pub fn summary() -> String {
 		RESETS.load(Relaxed),
 		CHECKED.load(Relaxed),
 		MISMATCHES.load(Relaxed),
+		UNSEEN_SKIPPED.load(Relaxed),
+		SCRATCH_REUSED.load(Relaxed),
 	)
 }
 
@@ -1350,5 +1463,40 @@ mod tests {
 				}
 			}
 		}
+	}
+
+	#[test]
+	fn hearers_unseen_skip_stub_decodes_cleanly() {
+		use iced_x86::{Code, Decoder, DecoderOptions};
+
+		let base: u64 = 0x1000_0000;
+		let counter: usize = 0x2000_0100;
+		let mut bytes = build_hearers_unseen_skip_bytes(counter).to_vec();
+		bytes.extend_from_slice(&[0xE9, 0x00, 0x00, 0x00, 0x00]);
+
+		let mut decoder = Decoder::with_ip(32, &bytes, base, DecoderOptions::NONE);
+		let test_ins = decoder.decode();
+		assert_eq!(test_ins.code(), Code::Test_rm8_imm8);
+		assert_eq!(test_ins.memory_displacement32(), 24);
+		assert_eq!(test_ins.immediate8(), 2);
+
+		let jnz_ins = decoder.decode();
+		assert_eq!(jnz_ins.code(), Code::Jne_rel8_32);
+		assert_eq!(jnz_ins.near_branch_target(), base + 22);
+
+		let add_ins = decoder.decode();
+		assert_eq!(add_ins.code(), Code::Add_rm32_imm8);
+		assert_eq!(add_ins.memory_displacement32(), counter as u32);
+
+		let adc_ins = decoder.decode();
+		assert_eq!(adc_ins.code(), Code::Adc_rm32_imm8);
+		assert_eq!(adc_ins.memory_displacement32(), (counter + 4) as u32);
+
+		let ret_ins = decoder.decode();
+		assert_eq!(ret_ins.code(), Code::Retnd);
+
+		let jmp_ins = decoder.decode();
+		assert_eq!(jmp_ins.code(), Code::Jmp_rel32_32);
+		assert_eq!(jmp_ins.ip(), base + 22);
 	}
 }
