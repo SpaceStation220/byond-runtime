@@ -72,11 +72,59 @@ unsafe extern "C" {
 	fn byond_tracy_turf_slot_gc_hook();
 	static mut byond_tracy_pathfind_step_dir_original: *const c_void;
 	fn byond_tracy_pathfind_step_dir_hook();
+
+	fn byond_tracy_patch_rel32(call_site: usize, new_rel32: i32) -> bool;
+
+	static mut byond_tracy_map_changes_consume_target: *const c_void;
+	fn byond_tracy_map_changes_consume_call();
+	static mut byond_tracy_map_deleted_images_target: *const c_void;
+	fn byond_tracy_map_deleted_images_call();
+	static mut byond_tracy_map_hud_open_target: *const c_void;
+	fn byond_tracy_map_hud_open_call();
+	static mut byond_tracy_map_hud_close_target: *const c_void;
+	fn byond_tracy_map_hud_close_call();
+	static mut byond_tracy_map_statpanel_target: *const c_void;
+	fn byond_tracy_map_statpanel_call();
+	static mut byond_tracy_map_client_prep_target: *const c_void;
+	fn byond_tracy_map_client_prep_call();
+	static mut byond_tracy_map_worker_callbacks_target: *const c_void;
+	fn byond_tracy_map_worker_callbacks_call();
+	static mut byond_tracy_map_update_chunks_target: *const c_void;
+	fn byond_tracy_map_update_chunks_call();
+	static mut byond_tracy_map_changed_turfs_target: *const c_void;
+	fn byond_tracy_map_changed_turfs_call();
+	static mut byond_tracy_map_turf_chunk_info_target: *const c_void;
+	fn byond_tracy_map_turf_chunk_info_call();
+	static mut byond_tracy_map_vis_check_open_target: *const c_void;
+	fn byond_tracy_map_vis_check_open_call();
+	static mut byond_tracy_map_turf_loop_open_target: *const c_void;
+	fn byond_tracy_map_turf_loop_open_call();
+	static mut byond_tracy_map_movables_close_target: *const c_void;
+	fn byond_tracy_map_movables_close_call();
+}
+
+#[cfg(target_os = "linux")]
+struct CallPatch {
+	site: usize,
+	original_rel32: i32,
+}
+
+#[cfg(target_os = "linux")]
+impl Drop for CallPatch {
+	fn drop(&mut self) {
+		// SAFETY: `self.site` was verified as an `E8 rel32` instruction when
+		// the patch was installed.
+		unsafe {
+			byond_tracy_patch_rel32(self.site, self.original_rel32);
+		}
+	}
 }
 
 thread_local! {
-	// Dropping a `RawDetour` disables it.
+	// Dropping a `RawDetour` or `CallPatch` disables it.
 	static DETOURS: RefCell<Vec<RawDetour>> = const { RefCell::new(Vec::new()) };
+	#[cfg(target_os = "linux")]
+	static CALL_PATCHES: RefCell<Vec<CallPatch>> = const { RefCell::new(Vec::new()) };
 	static SKIPPED_HOOKS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
@@ -240,6 +288,174 @@ fn install_pathfind_step_dir(module: &Module, build: (u32, u32)) -> Result<RawDe
 	)
 }
 
+/// Optional call-site patches inside `send_maps` and `send_maps_client` on
+/// Linux 516.1687. Every site's opcode and original `rel32` is checked before
+/// any byte is written, so a conflicting patch leaves all 17 sites untouched.
+#[cfg(target_os = "linux")]
+fn install_map_subzones(
+	send_maps: usize,
+	send_maps_client: usize,
+) -> Result<Vec<CallPatch>, String> {
+	struct Site {
+		name: &'static str,
+		site: usize,
+		expected_rel32: i32,
+		wrapper: *const (),
+		target: *mut *const c_void,
+	}
+
+	let sites = [
+		Site {
+			name: "map_changes_consume",
+			site: send_maps + 0x0035,
+			expected_rel32: 0xFFFA_98C6u32 as i32,
+			wrapper: byond_tracy_map_changes_consume_call as *const (),
+			target: &raw mut byond_tracy_map_changes_consume_target,
+		},
+		Site {
+			name: "map_worker_callbacks_1",
+			site: send_maps + 0x0158,
+			expected_rel32: 0x0015_AA83u32 as i32,
+			wrapper: byond_tracy_map_worker_callbacks_call as *const (),
+			target: &raw mut byond_tracy_map_worker_callbacks_target,
+		},
+		Site {
+			name: "map_worker_callbacks_2",
+			site: send_maps + 0x0164,
+			expected_rel32: 0x0015_AA77u32 as i32,
+			wrapper: byond_tracy_map_worker_callbacks_call as *const (),
+			target: &raw mut byond_tracy_map_worker_callbacks_target,
+		},
+		Site {
+			name: "map_deleted_images_1",
+			site: send_maps + 0x022C,
+			expected_rel32: 0xFFFE_7F9Fu32 as i32,
+			wrapper: byond_tracy_map_deleted_images_call as *const (),
+			target: &raw mut byond_tracy_map_deleted_images_target,
+		},
+		Site {
+			name: "map_hud_open",
+			site: send_maps + 0x0360,
+			expected_rel32: 0x000C_F1DBu32 as i32,
+			wrapper: byond_tracy_map_hud_open_call as *const (),
+			target: &raw mut byond_tracy_map_hud_open_target,
+		},
+		Site {
+			name: "map_deleted_images_2",
+			site: send_maps + 0x070E,
+			expected_rel32: 0xFFFE_7ABDu32 as i32,
+			wrapper: byond_tracy_map_deleted_images_call as *const (),
+			target: &raw mut byond_tracy_map_deleted_images_target,
+		},
+		Site {
+			name: "map_statpanel_1",
+			site: send_maps + 0x0795,
+			expected_rel32: 0xFFFE_8936u32 as i32,
+			wrapper: byond_tracy_map_statpanel_call as *const (),
+			target: &raw mut byond_tracy_map_statpanel_target,
+		},
+		Site {
+			name: "map_hud_close",
+			site: send_maps + 0x0920,
+			expected_rel32: 0x0012_B39Bu32 as i32,
+			wrapper: byond_tracy_map_hud_close_call as *const (),
+			target: &raw mut byond_tracy_map_hud_close_target,
+		},
+		Site {
+			name: "map_statpanel_2",
+			site: send_maps + 0x097A,
+			expected_rel32: 0xFFFE_8751u32 as i32,
+			wrapper: byond_tracy_map_statpanel_call as *const (),
+			target: &raw mut byond_tracy_map_statpanel_target,
+		},
+		Site {
+			name: "map_client_prep",
+			site: send_maps + 0x09DF,
+			expected_rel32: 0xFFFF_1B3Cu32 as i32,
+			wrapper: byond_tracy_map_client_prep_call as *const (),
+			target: &raw mut byond_tracy_map_client_prep_target,
+		},
+		Site {
+			name: "map_statpanel_3",
+			site: send_maps + 0x0EA5,
+			expected_rel32: 0xFFFE_8226u32 as i32,
+			wrapper: byond_tracy_map_statpanel_call as *const (),
+			target: &raw mut byond_tracy_map_statpanel_target,
+		},
+		Site {
+			name: "map_vis_check_open",
+			site: send_maps_client + 0x0213,
+			expected_rel32: 0xFFFF_1A28u32 as i32,
+			wrapper: byond_tracy_map_vis_check_open_call as *const (),
+			target: &raw mut byond_tracy_map_vis_check_open_target,
+		},
+		Site {
+			name: "map_turf_loop_open",
+			site: send_maps_client + 0x067D,
+			expected_rel32: 0xFFF8_9FDEu32 as i32,
+			wrapper: byond_tracy_map_turf_loop_open_call as *const (),
+			target: &raw mut byond_tracy_map_turf_loop_open_target,
+		},
+		Site {
+			name: "map_turf_chunk_info",
+			site: send_maps_client + 0x0A65,
+			expected_rel32: 0xFFFF_CFD6u32 as i32,
+			wrapper: byond_tracy_map_turf_chunk_info_call as *const (),
+			target: &raw mut byond_tracy_map_turf_chunk_info_target,
+		},
+		Site {
+			name: "map_update_chunks",
+			site: send_maps_client + 0x0BB3,
+			expected_rel32: 0xFFFA_3628u32 as i32,
+			wrapper: byond_tracy_map_update_chunks_call as *const (),
+			target: &raw mut byond_tracy_map_update_chunks_target,
+		},
+		Site {
+			name: "map_changed_turfs",
+			site: send_maps_client + 0x0D02,
+			expected_rel32: 0xFFFF_D319u32 as i32,
+			wrapper: byond_tracy_map_changed_turfs_call as *const (),
+			target: &raw mut byond_tracy_map_changed_turfs_target,
+		},
+		Site {
+			name: "map_movables_close",
+			site: send_maps_client + 0x10B0,
+			expected_rel32: 0x0012_DE8Bu32 as i32,
+			wrapper: byond_tracy_map_movables_close_call as *const (),
+			target: &raw mut byond_tracy_map_movables_close_target,
+		},
+	];
+
+	for s in &sites {
+		let op = unsafe { *(s.site as *const u8) };
+		let rel = unsafe { ((s.site + 1) as *const i32).read_unaligned() };
+		if op != 0xE8 || rel != s.expected_rel32 {
+			return Err(format!(
+				"map subzones: unexpected call at {} (op={op:#04x}, rel={rel:#010x})",
+				s.name
+			));
+		}
+	}
+
+	let mut patches = Vec::with_capacity(sites.len());
+	for s in &sites {
+		let callee = s
+			.site
+			.wrapping_add(5)
+			.wrapping_add(s.expected_rel32 as isize as usize);
+		unsafe { *s.target = callee as *const c_void };
+		let new_rel = (s.wrapper as usize).wrapping_sub(s.site.wrapping_add(5)) as i32;
+		if !unsafe { byond_tracy_patch_rel32(s.site, new_rel) } {
+			return Err(format!("map subzones: mprotect failed for {}", s.name));
+		}
+		patches.push(CallPatch {
+			site: s.site,
+			original_rel32: s.expected_rel32,
+		});
+	}
+	Ok(patches)
+}
+
 /// Why each optional hook was left out, empty when none was.
 pub(crate) fn skipped_hooks() -> Vec<String> {
 	SKIPPED_HOOKS.with(|skipped| skipped.borrow().clone())
@@ -349,6 +565,16 @@ pub(crate) fn install() -> Result<(), String> {
 		.iter()
 		.map(|(name, ..)| resolve(&module, build, name, |_| None))
 		.collect::<Result<Vec<_>, _>>()?;
+	#[cfg(target_os = "linux")]
+	let (send_maps_addr, send_maps_client_addr) = {
+		let find = |wanted: &str| {
+			targets
+				.iter()
+				.zip(&addresses)
+				.find_map(|((name, ..), &addr)| (*name == wanted).then_some(addr))
+		};
+		(find("send_maps"), find("send_maps_client"))
+	};
 
 	let mut detours = Vec::with_capacity(targets.len());
 	for ((name, hook, original), address) in targets.into_iter().zip(addresses) {
@@ -360,7 +586,19 @@ pub(crate) fn install() -> Result<(), String> {
 	detours.extend(json_detours);
 	skipped.extend(json_skipped);
 	#[cfg(target_os = "linux")]
-	let skipped = {
+	let (call_patches, skipped) = {
+		let call_patches = match (send_maps_addr, send_maps_client_addr) {
+			(Some(send_maps), Some(send_maps_client)) if build == (516, 1687) => {
+				match install_map_subzones(send_maps, send_maps_client) {
+					Ok(patches) => patches,
+					Err(err) => {
+						skipped.push(err);
+						Vec::new()
+					}
+				}
+			}
+			_ => Vec::new(),
+		};
 		match install_rebalance_strings(&module, build) {
 			Ok(detour) => detours.push(detour),
 			Err(err) => skipped.push(err),
@@ -376,13 +614,17 @@ pub(crate) fn install() -> Result<(), String> {
 		if let Err(err) = crate::turf_slots::init(&module, build) {
 			skipped.push(format!("turf slot plots: {err}"));
 		}
-		skipped
+		(call_patches, skipped)
 	};
 	DETOURS.with(|cell| *cell.borrow_mut() = detours);
+	#[cfg(target_os = "linux")]
+	CALL_PATCHES.with(|cell| *cell.borrow_mut() = call_patches);
 	SKIPPED_HOOKS.with(|cell| *cell.borrow_mut() = skipped);
 	Ok(())
 }
 
 pub(crate) fn uninstall() {
+	#[cfg(target_os = "linux")]
+	CALL_PATCHES.with(|patches| patches.borrow_mut().clear());
 	DETOURS.with(|detours| detours.borrow_mut().clear());
 }

@@ -273,6 +273,17 @@ impl Records {
 					Loc::Engine(EngineLoc::PathfindFallback) => 27,
 					Loc::Engine(EngineLoc::JsonEncode) => 28,
 					Loc::Engine(EngineLoc::JsonDecode) => 29,
+					Loc::Engine(EngineLoc::MapChangesConsume) => 30,
+					Loc::Engine(EngineLoc::MapDeletedImages) => 31,
+					Loc::Engine(EngineLoc::MapHudUpdate) => 32,
+					Loc::Engine(EngineLoc::MapStatpanel) => 33,
+					Loc::Engine(EngineLoc::MapClientPrep) => 34,
+					Loc::Engine(EngineLoc::MapWorkerCallbacks) => 35,
+					Loc::Engine(EngineLoc::MapUpdateChunks) => 36,
+					Loc::Engine(EngineLoc::MapChangedTurfs) => 37,
+					Loc::Engine(EngineLoc::MapTurfChunkInfo) => 38,
+					Loc::Engine(EngineLoc::MapVisCheck) => 39,
+					Loc::Engine(EngineLoc::MapTurfLoop) => 40,
 				};
 				let kind = match kind {
 					ZoneKind::Interpreted => 0,

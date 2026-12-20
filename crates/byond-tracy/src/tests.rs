@@ -1192,7 +1192,7 @@ fn map_workers_nest_independently() {
 #[test]
 fn map_worker_overflow_recovers_between_clients_and_restart_clears_the_gap() {
 	crate::workers::set_generation(1);
-	for _ in 0..2047 {
+	for _ in 0..(crate::workers::MAX_BUFFERED / 2 - 1) {
 		let token = crate::workers::byond_tracy_map_begin(6);
 		crate::workers::byond_tracy_map_end(token, 0);
 	}
@@ -1200,7 +1200,10 @@ fn map_worker_overflow_recovers_between_clients_and_restart_clears_the_gap() {
 	let inner = crate::workers::byond_tracy_map_begin(7);
 	crate::workers::byond_tracy_map_end(inner, 0);
 	crate::workers::byond_tracy_map_end(outer, 0);
-	assert_eq!(crate::workers::take().events.len(), 4096);
+	assert_eq!(
+		crate::workers::take().events.len(),
+		crate::workers::MAX_BUFFERED
+	);
 	let token = crate::workers::byond_tracy_map_begin(6);
 	crate::workers::byond_tracy_map_end(token, 0);
 	let recovered = crate::workers::take();
@@ -1220,6 +1223,35 @@ fn map_worker_overflow_recovers_between_clients_and_restart_clears_the_gap() {
 	assert!(restarted.events.iter().all(|(thread, _)| *thread == id));
 	assert!(matches!(restarted.events[0].1.record, Record::Begin { .. }));
 	crate::workers::set_generation(0);
+}
+
+#[test]
+fn map_subzone_locations_encode_with_expected_ids() {
+	crate::workers::mark_game_thread();
+	let (producer, consumer) = RingBuffer::new(64);
+	let buf = SharedBuf::default();
+	let writer = Writer::spawn(buf.clone(), consumer, info(), Vec::new()).unwrap();
+	let state = crate::zones::state();
+	state.start(producer);
+	state.tick_enter();
+	for loc in 30..=40 {
+		let token = crate::workers::byond_tracy_map_begin(loc);
+		crate::workers::byond_tracy_map_end(token, 0);
+	}
+	let summary = state.stop().unwrap();
+	writer.finish(summary, StopReason::Stopped).unwrap();
+	let parsed = parse(&buf.0.lock().unwrap());
+	let loc_ids: Vec<u32> = parsed
+		.records
+		.iter()
+		.filter_map(|rec| match rec {
+			Parsed::Begin {
+				loc_id, kind: 3, ..
+			} => Some(*loc_id),
+			_ => None,
+		})
+		.collect();
+	assert_eq!(loc_ids, (30..=40).collect::<Vec<_>>());
 }
 
 #[test]

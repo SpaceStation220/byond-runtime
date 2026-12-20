@@ -83,9 +83,11 @@ made, and the builder is BYOND's own. Any doubt runs the real sort instead, and
   the table slots. If a node linked in the tree pointed at freed or unmapped
   memory, the walk would read it and could crash where the rebuild would not.
   BYOND's own lookups follow the same links, so such a tree would already be
-  broken. The one release path read (`string_release`) puts the entry block on a
-  freelist and frees only its text. Two other functions use that freelist and
-  were not read.
+  broken. `string_release` puts the entry block on `string_entry_freelist_head`
+  and frees only its text. The other two users of that freelist on 516.1687
+  Linux (`sub_2F3140`, a freelist trimmer with no direct callers, and
+  `world_free_tables` at `0x335D30`) only `free()` blocks already on the
+  freelist, never live tree nodes.
 - **No C++ exception can leave the hook.** A Rust frame cannot be unwound
   through. Nothing the rebuild does throws unless memory is already gone.
 - **The two edits are written while the game is running.** Install it during

@@ -148,12 +148,17 @@ is one hash lookup per call, even with no capture running. The names live in
 
 ## Linux map-send phases
 
-Linux 516.1687 captures include `map client send`, with nested `map atom changes`,
-`map mob changes`, `map turfmap updates`, and `map animations` zones. Atom changes
-is shared by several emission passes, so its name deliberately does not claim
-that it measures only objects. Mob changes includes its nested atom emissions.
-The main thread also records `map worker dispatch and wait`, covering pool setup,
-dispatch, and waiting for completion, inside the existing `send_maps` zone.
+Linux 516.1687 captures include `map client send`, with nested `map update chunks`,
+`map changed turfs`, `map turf chunk info`, `map vis check`, `map turf loop`,
+`map atom changes`, `map mob changes`, `map turfmap updates`, and `map animations`
+zones. Atom changes is shared by several emission passes, so its name deliberately
+does not claim that it measures only objects. Mob changes includes its nested atom
+emissions.
+
+On the main thread, `send_maps` nests `map changes consume`, `map deleted images`,
+`map hud update`, `map statpanel`, `map client prep`, `map worker dispatch and wait`
+(pool setup, dispatch, and waiting for completion), and `map worker callbacks`
+(the two `DungThreadManager::ProcessCallbacks` drains after worker dispatch).
 
 Each map worker registers once on its first per-client send. Workers have separate
 thread IDs and rows named `BYOND map worker`; serial sends stay on `Main`. Worker
@@ -161,11 +166,15 @@ time overlaps, so adding it together does not give the main thread's elapsed tim
 These zones use the bounded worker buffer and its gap recovery between clients;
 they do not read or enable BYOND's built-in SendMaps counters.
 
-The six extra detours install only on Linux 516.1687. Every applicable address
-must resolve before installation starts, and an installation failure rolls the
-whole group back. Other builds and Windows retain the outer map-send zone.
-Existing v3 captures still replay. Older rtracy versions show the new locations
-under their generic `engine` fallback. No DM interface changes are required.
+The six whole-function detours install only on Linux 516.1687; every applicable
+address must resolve before installation starts, and a failure rolls the whole
+group back. The eleven sub-phase zones (`30..=40`) are optional call-site `rel32`
+patches inside `send_maps` and `send_maps_client`: every site checks its `0xE8`
+opcode and original displacement before writing any bytes, so a conflict skips
+the sub-phase group (reported in `skipped_hooks`) without breaking the profiler.
+Other builds and Windows retain the outer map-send zone. Existing v3 captures
+still replay. Older rtracy versions show the new locations under their generic
+`engine` fallback. No DM interface changes are required.
 
 The two-client live fixture is `test/send_maps.dme`. It changes objects, mobs,
 turfs, and animations, records two captures separated by an unrecorded interval,

@@ -42,6 +42,18 @@ pub enum EngineLoc {
 	SendClientTurfmap,
 	SendClientAnimations,
 	SendMapsThreadDispatch,
+	/// Linux 516.1687 sub-phases inside `send_maps` and `send_maps_client`.
+	MapChangesConsume,
+	MapDeletedImages,
+	MapHudUpdate,
+	MapStatpanel,
+	MapClientPrep,
+	MapWorkerCallbacks,
+	MapUpdateChunks,
+	MapChangedTurfs,
+	MapTurfChunkInfo,
+	MapVisCheck,
+	MapTurfLoop,
 	/// A hard delete, and the two stages of it that are separate functions.
 	EraseRef,
 	EraseImageRef,

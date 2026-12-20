@@ -24,10 +24,10 @@ use std::{
 	},
 };
 
-/// Events every worker together may have waiting. A build pushes eight, and the
-/// writer drains every millisecond, so this is room for hundreds of builds that
-/// all land between two passes.
-const MAX_BUFFERED: usize = 4096;
+/// Events every worker together may have waiting. Ten map workers on a 150-200
+/// player server push ~16 events per client per tick (~3,200/tick), so this
+/// leaves room for several ticks while the writer compresses a chunk.
+pub(crate) const MAX_BUFFERED: usize = 32768;
 /// Messages waiting for the writer. Losing one loses information and nothing
 /// else - unlike a zone begin, which would leave a zone open forever - so past
 /// this they are counted and thrown away.
@@ -353,7 +353,18 @@ pub(crate) extern "C" fn byond_tracy_map_begin(loc: u32) -> u64 {
 		9 => EngineLoc::SendClientTurfmap,
 		10 => EngineLoc::SendClientAnimations,
 		11 => EngineLoc::SendMapsThreadDispatch,
-		_ => unreachable!("map wrappers only send engine locations 6 through 11"),
+		30 => EngineLoc::MapChangesConsume,
+		31 => EngineLoc::MapDeletedImages,
+		32 => EngineLoc::MapHudUpdate,
+		33 => EngineLoc::MapStatpanel,
+		34 => EngineLoc::MapClientPrep,
+		35 => EngineLoc::MapWorkerCallbacks,
+		36 => EngineLoc::MapUpdateChunks,
+		37 => EngineLoc::MapChangedTurfs,
+		38 => EngineLoc::MapTurfChunkInfo,
+		39 => EngineLoc::MapVisCheck,
+		40 => EngineLoc::MapTurfLoop,
+		_ => unreachable!("map wrappers only send engine locations 6..=11 and 30..=40"),
 	};
 	if current_thread_id().is_none() {
 		register_thread("BYOND map worker");

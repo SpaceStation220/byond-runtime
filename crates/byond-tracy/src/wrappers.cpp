@@ -95,6 +95,7 @@ using SendMapsFn = void (*)();
 
 #ifndef _WIN32
 thread_local unsigned byond_tracy_send_maps_depth = 0;
+extern "C" void byond_tracy_maps_subzone_cleanup(uint8_t unwinding);
 #endif
 
 extern "C" void byond_tracy_send_maps_hook() {
@@ -105,5 +106,14 @@ extern "C" void byond_tracy_send_maps_hook() {
 	} scope;
 #endif
 	ZoneScope zone(LOC_SEND_MAPS, KIND_ENGINE);
+#ifndef _WIN32
+	// Destroyed before `zone`, so any open HUD subzone closes inside send_maps.
+	struct SubzoneGuard {
+		int exceptions_at_open = std::uncaught_exceptions();
+		~SubzoneGuard() {
+			byond_tracy_maps_subzone_cleanup(std::uncaught_exceptions() > exceptions_at_open);
+		}
+	} subzone_guard;
+#endif
 	reinterpret_cast<SendMapsFn>(byond_tracy_send_maps_original)();
 }

@@ -122,6 +122,25 @@ fn render(events: &[Event], prefix: &str, open: &mut Vec<bool>) -> String {
 					Loc::Engine(EngineLoc::SendMapsThreadDispatch) => {
 						Some("map worker dispatch and wait".to_owned())
 					}
+					Loc::Engine(EngineLoc::MapChangesConsume) => {
+						Some("map changes consume".to_owned())
+					}
+					Loc::Engine(EngineLoc::MapDeletedImages) => {
+						Some("map deleted images".to_owned())
+					}
+					Loc::Engine(EngineLoc::MapHudUpdate) => Some("map hud update".to_owned()),
+					Loc::Engine(EngineLoc::MapStatpanel) => Some("map statpanel".to_owned()),
+					Loc::Engine(EngineLoc::MapClientPrep) => Some("map client prep".to_owned()),
+					Loc::Engine(EngineLoc::MapWorkerCallbacks) => {
+						Some("map worker callbacks".to_owned())
+					}
+					Loc::Engine(EngineLoc::MapUpdateChunks) => Some("map update chunks".to_owned()),
+					Loc::Engine(EngineLoc::MapChangedTurfs) => Some("map changed turfs".to_owned()),
+					Loc::Engine(EngineLoc::MapTurfChunkInfo) => {
+						Some("map turf chunk info".to_owned())
+					}
+					Loc::Engine(EngineLoc::MapVisCheck) => Some("map vis check".to_owned()),
+					Loc::Engine(EngineLoc::MapTurfLoop) => Some("map turf loop".to_owned()),
 					Loc::Engine(EngineLoc::EraseRef) => Some("erase_ref".to_owned()),
 					Loc::Engine(EngineLoc::EraseImageRef) => Some("erase_image_ref".to_owned()),
 					Loc::Engine(EngineLoc::ScanMem) => Some("scan_mem".to_owned()),
