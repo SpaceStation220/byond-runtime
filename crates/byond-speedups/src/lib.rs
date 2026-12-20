@@ -5,7 +5,7 @@
 //! - value arguments read as two halves in the ref count and var read functions
 //!   (`split_value_loads`);
 //! - an integer test for the truth of a number (`integer_truth_test`);
-//! - five cuts in map sending (`map_send`);
+//! - seven cuts in map sending (`map_send`);
 //! - a hash set that answers the "is it already in the list" scans of `view()`,
 //!   `range()` and their `o` forms (`loc_list_index`);
 //! - new turf var records linked at the tail of their chain, not the head
@@ -153,7 +153,10 @@ fn summary() -> String {
 #[unsafe(no_mangle)]
 pub extern "C" fn byond_speedups_init(_argc: c_int, _argv: *const *const c_char) -> *const c_char {
 	#[cfg(all(target_os = "linux", target_arch = "x86"))]
-	sight_cache::on_reboot();
+	{
+		sight_cache::on_reboot();
+		map_send::on_reboot();
+	}
 	byond_return(install().map_or_else(|err| err, |()| "SUCCESS".to_owned()))
 }
 

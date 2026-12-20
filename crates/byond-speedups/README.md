@@ -169,10 +169,11 @@ truth tests inline, so this only helps interpreted code. Switch:
 
 ## Map sending
 
-Five patches that cut work out of `send_maps`. Each leaves BYOND's own code
+Seven patches that cut work out of `send_maps`. Each leaves BYOND's own code
 writing every message, so what a client gets should not change; that follows
-from reading the code, and no run compares the bytes sent. All are ported from dmfast 8.2.1 (BSD-3, notice kept in each source
-file), in `src/map_send/`.
+from reading the code, and no run compares the bytes sent. The first five are
+ported from dmfast 8.2.1 (BSD-3, notice kept in each source file); the last two
+are native fast paths, all in `src/map_send/`.
 
 | Switch (`BYOND_SPEEDUPS_MAP_...`) | dmfast | What it changes |
 |---|---|---|
@@ -181,6 +182,8 @@ file), in `src/map_send/`.
 | `WALK_STARTS` | `treeskip` | `send_client_atom_deltas` walks a client's whole list ten times, one per kind of change. Its ten list loads call stubs: the first walk notes where each flag first appears, the later walks start there or get an empty list |
 | `TURF_PREFETCH` | `turfpf` | The turf loop's call of `cell_tracking_node_lookup` goes through a stub that prefetches the hash bucket, chain node and obj and mob lists of the turfs a few steps ahead. Reads only |
 | `MESSAGE_POOL_REUSE` | `msgpool` | Each map worker that sends builds a pool of 256 messages (about 270 KB) every tick, and the game thread frees it. Detours on the pool's constructor, release and array destroy keep up to 8 freed arrays and rebuild one in place for the next pool |
+| `HUD_SYNC` | - | `client_hud_list_sync` clears `seen` across the linked list at `client + 0x330`, iterates `client.screen` via `iter_next`, and calls `value_get_appearance_id` plus `value_vis_contents_revision` per item. A detour keeps a dense per-client shadow vector and scans `client.screen`'s paged pool directly with one atom-table lookup per `/obj` or `/mob`: unchanged ticks return `0` without touching any `HudNode`, dirty appearance/vis_contents ticks update only the changed nodes in place via `appearance_id_assign`, and structural changes fall back to stock |
+| `IMAGE_VIS_SKIP` | - | `send_maps_client` walks every node in `client.images` (`client + 0x138`) every tick just to check `img->vis_contents != NULL`. Detours on `value_get_vis_block` and `value_get_vis_contents` record images that allocate `vis_contents`, `map_changes_consume` publishes the small sorted list of images with non-empty `vis_contents` before worker dispatch, and a stub at the loop entry skips the walk outright when none exist (or probes only those ids in `client.images`'s RB-tree when `K * 16 < len`) |
 
 Each takes `on` (also unset), `check` or `off`. `check` runs BYOND's own code
 as well and compares, counting matches and mismatches; the first mismatch per
@@ -199,6 +202,13 @@ patch goes to stderr:
   scan they describe.
 - `MESSAGE_POOL_REUSE`: an array is kept only if all 256 messages are back on
   the pool's free list.
+- `HUD_SYNC`: snapshots every `HudNode`, runs the fast path, restores any
+  mutated nodes via `appearance_id_assign` (preserving appearance refcounts),
+  then runs stock `client_hud_list_sync` and checks identical return value and
+  node list.
+- `IMAGE_VIS_SKIP`: compares the exact `(image_id, vis_contents)` sequence the
+  fast path would visit against BYOND's linear `client.images` walk, then lets
+  BYOND's loop run.
 
 dmfast's `mapskip` stub ends in a jump through the address of a static, which
 this library cannot hold in its code, so the same instructions are built on a
@@ -631,14 +641,19 @@ fell back to the real sort: `bad_sentinel`, `bad_id`, `dead_node`, `cap_hit`,
 something else had already changed, left alone) and `integer_truth_test` (1
 when installed). Then per map patch, with `X` its name (`map_seen_sweep`,
 `map_unchanged_check`, `map_walk_starts`, `map_turf_prefetch`,
-`map_message_pool_reuse`): `X` (1 when installed, set after its last write),
-and in `check` mode `X_checked`, `X_mismatched` and `X_worker_checks` (checks
-that ran on a map worker thread; always 0 for the message pools, whose check
-runs on the game thread). Plus `map_unchanged_check_unchanged` (atoms the fast
-path would answer), `map_walk_starts_late` (walks started late or skipped),
+`map_message_pool_reuse`, `map_hud_sync`, `map_image_vis_skip`): `X` (1 when
+installed, set after its last write), and in `check` mode `X_checked`,
+`X_mismatched` and `X_worker_checks` (checks that ran on a map worker thread;
+always 0 for `map_message_pool_reuse` and `map_hud_sync`, which run on the game
+thread). Plus `map_unchanged_check_unchanged` (atoms the fast path would
+answer), `map_walk_starts_late` (walks started late or skipped),
 `map_turf_prefetch_followed` (calls whose loop values could be predicted from
-the one before) and `map_message_pool_reuse_reused` (pools built on a kept
-array, counted in `on` mode too). Last, `hub_socket_guard` (1 when installed),
+the one before), `map_message_pool_reuse_reused` (pools built on a kept array,
+counted in `on` mode too), `map_hud_sync_unchanged` / `map_hud_sync_in_place` /
+`map_hud_sync_fallback` (counted in `on` and `check` mode), and in `check` mode
+`map_image_vis_skip_skipped` (non-empty `client.images` walks skipped when zero
+images had `vis_contents`) and `map_image_vis_skip_targeted` (clients handled
+via RB-tree lookup). Last, `hub_socket_guard` (1 when installed),
 `hub_socket_guard_sites` (calls moved, 8), `hub_socket_guard_registers_refused` and
 `hub_socket_guard_closes_skipped`. Then `loc_list_index` (1 when installed, set after its last
 write), `loc_list_index_rebuilds` (times the set was refilled from an array),

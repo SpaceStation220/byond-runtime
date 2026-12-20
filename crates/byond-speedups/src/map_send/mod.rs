@@ -1,5 +1,6 @@
-//! Five patches that cut work out of map sending (`send_maps`) while BYOND's
-//! own code still writes every message, all ported from dmfast 8.2.1:
+//! Seven patches that cut work out of map sending (`send_maps`) while BYOND's
+//! own code still writes every message: five ported from dmfast 8.2.1 plus two
+//! native fast paths for HUD syncing and empty `client.images` walks:
 //!
 //! - `seen_sweep`: the per-tick clear of the seen flag sweeps the node pool in
 //!   memory order instead of walking the list in id order (`seenclear`);
@@ -10,12 +11,20 @@
 //! - `turf_prefetch`: the turf loop asks the CPU to load the turfs a few steps
 //!   ahead (`turfpf`);
 //! - `message_pool_reuse`: a map thread's 256-message pool takes a kept array
-//!   instead of a fresh one each tick (`msgpool`).
+//!   instead of a fresh one each tick (`msgpool`);
+//! - `hud_sync`: caches a dense per-client shadow of `client.screen` so
+//!   `client_hud_list_sync` returns `0` without chasing scattered `HudNode`s on
+//!   unchanged ticks and updates mutated nodes in place on dirty ticks;
+//! - `image_vis_skip`: tracks images with non-empty `vis_contents` and skips
+//!   the per-client `client.images` walk in `send_maps_client` when none exist
+//!   (or checks only the active ids via the RB-tree when few do).
 //!
 //! Names and layouts follow byond-re's map sending notes. The first
 //! three read the per-client tracked-atom containers: a red-black tree keyed by
 //! atom id, with every node also on a list in id order.
 
+mod hud_sync;
+mod image_vis_skip;
 mod message_pool_reuse;
 mod seen_sweep;
 mod turf_prefetch;
@@ -121,7 +130,14 @@ pub fn install() -> Vec<Result<(), String>> {
 		walk_starts::install(),
 		turf_prefetch::install(),
 		message_pool_reuse::install(),
+		hud_sync::install(),
+		image_vis_skip::install(),
 	]
+}
+
+pub fn on_reboot() {
+	hud_sync::on_reboot();
+	image_vis_skip::on_reboot();
 }
 
 pub fn summary() -> String {
@@ -131,6 +147,8 @@ pub fn summary() -> String {
 		walk_starts::summary(),
 		turf_prefetch::summary(),
 		message_pool_reuse::summary(),
+		hud_sync::summary(),
+		image_vis_skip::summary(),
 	]
 	.join(" ")
 }

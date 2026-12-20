@@ -3270,6 +3270,88 @@ pub const SPEEDUPS_CATALOG: &[Recipe] = &[
 		hops: &[],
 		extract: Extract::Entry,
 	},
+	Recipe {
+		name: "client_table_count",
+		versions: SPEEDUPS_RANGE,
+		// `u16` length of `client_table_ptr`, operand 0 of the same stat-panel
+		// accessor mask `client_table_ptr` uses.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"66 3B 05 ?? ?? ?? ?? 0F 83 ?? ?? ?? ?? 55 0F B7 C0 57 56 89 D6 53 83 EC 0C 8B 15 ?? \
+			 ?? ?? ?? 8B 1C 82",
+		),
+		hops: &[],
+		extract: Extract::AbsMem(OperandSelect::NthAbsMem(0)),
+	},
+	Recipe {
+		name: "client_hud_list_sync",
+		versions: SPEEDUPS_RANGE,
+		// `cdecl (Node **head, u32 tag, u32 client_idx) -> i32`: reconciles a
+		// client's HUD linked list (`client + 0x330`) against `client.screen`.
+		// Sole caller is `send_maps` (`+0x0360`), which byond-tracy patches at
+		// the call site without touching this entry.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 57 56 53 83 EC 60 8B 6C 24 74 FF 74 24 7C FF 74 24 7C 8D 74 24 2C 56 E8 ?? ?? ?? \
+			 ?? 8B 5D 00 83 C4 10 85 DB 74 17",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "value_get_vis_block",
+		versions: SPEEDUPS_RANGE,
+		// `cdecl (u8 tag, u32 id, u8 create) -> *mut *mut ValueVector`: returns
+		// the address of an atom's or image's `vis_contents` slot (`img +
+		// 0x24`), used by `vis_contents +=` / `vis_locs +=` (`sub_3244A0`) with
+		// `create=1`.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"53 83 EC 08 8B 4C 24 10 8B 44 24 14 8B 54 24 18 80 F9 33 77 5B 80 F9 16 77 1E 8D 59 \
+			 FF 80 FB 12 77 3E 80 F9 13 77 39 0F B6 C9 FF 24 8D ?? ?? ?? ??",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "value_get_vis_contents",
+		versions: SPEEDUPS_RANGE,
+		// `cdecl (u8 tag, u32 id, u8 create) -> *mut ValueVector`: second site
+		// that allocates and stores `BYOND_Image.vis_contents` (`+0x24`).
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"57 56 53 8B 4C 24 10 8B 44 24 14 8B 5C 24 18 80 F9 33 77 4C 80 F9 16 77 17 8D 51 FF \
+			 80 FA 12 77 35 80 F9 13 77 30 0F B6 C9 FF 24 8D ?? ?? ?? ??",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "map_changes_consume",
+		versions: SPEEDUPS_RANGE,
+		// First thing `send_maps` calls on the game thread before map worker
+		// dispatch. byond-tracy wraps its call site at `send_maps + 0x0035`
+		// and leaves this entry untouched.
+		anchor: Anchor::Signature(SignatureTreatment::NoOffset, MAP_CHANGES_CONSUME_SIG),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "send_maps_image_vis_loop",
+		versions: SPEEDUPS_RANGE,
+		// `client.images` vis-contents loop inside `send_maps_client`
+		// (`+0x02CF`), starting at `mov ebx, [eax+138h]`. Untouched by
+		// byond-tracy's `send_maps_client` entry detour and call-site patches.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"8B 98 38 01 00 00 85 DB 0F 84 ?? ?? ?? ?? 8D B5 BC FB FF FF 89 B5 7C FB FF FF 8D B4 \
+			 26 00 00 00 00 83 EC 0C FF 73 20 E8 ?? ?? ?? ?? 83 C4 10 85 C0 74 21 8B 50 24 85 D2 \
+			 74 1A 83 EC 0C 8B 85 68 FB FF FF 8D 8D B0 FB FF FF 56 E8 ?? ?? ?? ?? 83 C4 10 01 C7 \
+			 8B 5B 0C 85 DB 75 C6",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
 ];
 
 // These masks were derived on current Linux builds because auxtools' old Linux

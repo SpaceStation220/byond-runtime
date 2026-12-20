@@ -277,6 +277,11 @@ impl StubPage {
 		mem::forget(self.page);
 		Ok(())
 	}
+
+	#[cfg(test)]
+	pub fn bytes(&self) -> &[u8] {
+		&self.code
+	}
 }
 
 /// BYOND unloads a `call_ext` library on a reboot. Patched code points into

@@ -7931,6 +7931,36 @@ pub const EXPECT_LINUX: &[Expect] = &[
 		kind: ExpectKind::Rva,
 		expected: &[(1687, 0x4F2390)],
 	},
+	Expect {
+		name: "client_table_count",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x7FC0B8)],
+	},
+	Expect {
+		name: "client_hud_list_sync",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x422CF0)],
+	},
+	Expect {
+		name: "value_get_vis_block",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x2FD360)],
+	},
+	Expect {
+		name: "value_get_vis_contents",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x2FDDD0)],
+	},
+	Expect {
+		name: "map_changes_consume",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x2FD0B0)],
+	},
+	Expect {
+		name: "send_maps_image_vis_loop",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x35157F)],
+	},
 ];
 
 // RECORDER_CATALOG. Each primary shares its table with its altsig, so the two

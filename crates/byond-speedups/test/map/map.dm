@@ -13,6 +13,8 @@
 
 #define SEND_TICKS 200
 #define STILL_OBJS 180
+#define DEFAULT_SCREEN_OBJS 500
+#define DEFAULT_CLIENT_IMAGES 1200
 
 /world
 	maxx = 31
@@ -24,6 +26,10 @@
 
 /obj/thing
 	maptext = "x"
+
+/obj/hud_item
+	screen_loc = "1,1"
+	maptext = "h"
 
 /obj/thing/mover/proc/act(tick)
 	return
@@ -66,9 +72,27 @@
 		return
 	x = x > 15 ? x - 12 : x + 12
 
+/mob/player
+	var/list/obj/hud_item/hud_items
+	var/list/image/hud_images
+
 /mob/player/Login()
 	..()
 	loc = locate(8, 8, 1)
+	if(!hud_items)
+		var/screen_n = text2num(world.GetConfig("env", "SPEEDUPS_MAP_SCREEN_OBJS") || "[DEFAULT_SCREEN_OBJS]")
+		var/images_n = text2num(world.GetConfig("env", "SPEEDUPS_MAP_IMAGES") || "[DEFAULT_CLIENT_IMAGES]")
+		hud_items = list()
+		for(var/i in 1 to screen_n)
+			var/obj/hud_item/H = new /obj/hud_item
+			H.screen_loc = "[((i - 1) % 15) + 1],[((i - 1) / 15) + 1]"
+			hud_items += H
+		client.screen += hud_items
+		hud_images = list()
+		var/turf/anchor = locate(8, 8, 1)
+		for(var/i in 1 to images_n)
+			hud_images += image(loc = anchor)
+		client.images += hud_images
 	var/static/logins = 0
 	logins++
 	world.log << "MAP_TEST login [logins] ([key])"
@@ -122,6 +146,9 @@
 		sleep(world.tick_lag)
 	world.log << "MAP_TEST sending"
 	var/list/made = list()
+	var/obj/thing/hud_vis_child = new /obj/thing
+	var/obj/thing/img_vis_child = new /obj/thing
+	var/obj/hud_item/temp_hud = new /obj/hud_item
 	for(var/tick in 1 to SEND_TICKS)
 		for(var/obj/thing/mover/M as anything in movers)
 			M.act(tick)
@@ -131,6 +158,41 @@
 			var/obj/gone = made[1]
 			made.Cut(1, 2)
 			del(gone)
+
+		// Exercise HUD sync: quiet stretches (periodic 1-in-16 sweeps), in-place
+		// appearance and vis_contents changes, and structural adds/removes/reorders.
+		for(var/client/C)
+			var/mob/player/P = C.mob
+			if(!istype(P))
+				continue
+			if(length(P.hud_items) >= 3)
+				if(tick == 40 || tick == 45 || tick == 130)
+					var/obj/hud_item/H1 = P.hud_items[1]
+					H1.alpha = H1.alpha == 255 ? 200 : 255
+				if(tick == 50 || tick == 135)
+					var/obj/hud_item/H2 = P.hud_items[2]
+					H2.vis_contents += hud_vis_child
+				if(tick == 60 || tick == 145)
+					var/obj/hud_item/H2 = P.hud_items[2]
+					H2.vis_contents -= hud_vis_child
+				if(tick == 70)
+					// Remove from the middle to leave a hole (triggers compaction)
+					C.screen -= P.hud_items[2]
+				if(tick == 75)
+					// Re-insert out of original order at the tail + add a brand new item
+					C.screen += P.hud_items[2]
+					C.screen += temp_hud
+				if(tick == 85)
+					C.screen -= temp_hud
+			// Exercise client.images vis_contents skip: empty (ticks 1..99 and 150..200),
+			// targeted RB-tree walk with 1 active image (ticks 100..149).
+			if(length(P.hud_images) >= 2)
+				if(tick == 100)
+					var/image/I1 = P.hud_images[1]
+					I1.vis_contents += img_vis_child
+				if(tick == 150)
+					var/image/I1 = P.hud_images[1]
+					I1.vis_contents -= img_vis_child
 		sleep(world.tick_lag)
 
 	var/stats = call_ext(speedups_dll(), "byond_speedups_stats")()
@@ -138,7 +200,7 @@
 	world.log << "MAP_TEST_MODE: [mode], [clients] of [wanted] clients still connected"
 	world.log << "MAP_TEST_STATS: [stats]"
 	var/failures = map_expect(clients == wanted, "a client dropped")
-	var/list/patches = list("map_seen_sweep", "map_unchanged_check", "map_walk_starts", "map_turf_prefetch", "map_message_pool_reuse")
+	var/list/patches = list("map_seen_sweep", "map_unchanged_check", "map_walk_starts", "map_turf_prefetch", "map_message_pool_reuse", "map_hud_sync", "map_image_vis_skip")
 	for(var/patch in patches)
 		failures += map_expect(map_stat(stats, patch) == (mode == "off" ? 0 : 1), "[patch] installed is not right for [mode]")
 	if(mode == "check")
@@ -148,12 +210,22 @@
 		failures += map_expect(map_stat(stats, "map_unchanged_check_unchanged") > 0, "no unchanged atom was checked")
 		failures += map_expect(map_stat(stats, "map_walk_starts_late") > 0, "no walk started late")
 		failures += map_expect(map_stat(stats, "map_turf_prefetch_followed") > 0, "no turf call followed the one before")
+		failures += map_expect(map_stat(stats, "map_hud_sync_checked") > 0, "no hud sync was checked")
+		failures += map_expect(map_stat(stats, "map_hud_sync_unchanged") > 0, "no unchanged hud sync hit")
+		failures += map_expect(map_stat(stats, "map_hud_sync_in_place") > 0, "no in-place hud sync hit")
+		failures += map_expect(map_stat(stats, "map_hud_sync_fallback") > 0, "no hud sync fallback ran")
+		failures += map_expect(map_stat(stats, "map_image_vis_skip_checked") > 0, "no image vis check ran")
+		failures += map_expect(map_stat(stats, "map_image_vis_skip_skipped") > 0, "no empty image vis walk was skipped")
+		failures += map_expect(map_stat(stats, "map_image_vis_skip_targeted") > 0, "no targeted image vis walk ran")
 		if(wanted > 1)
-			// the pool keep runs on the game thread, so it has no worker count
-			for(var/patch in patches - "map_message_pool_reuse")
+			// the pool keep and hud sync run on the game thread, so they have no worker count
+			for(var/patch in patches - list("map_message_pool_reuse", "map_hud_sync"))
 				failures += map_expect(map_stat(stats, "[patch]_worker_checks") > 0, "[patch] never ran on a map worker thread")
 			failures += map_expect(map_stat(stats, "map_message_pool_reuse_checked") > 0, "no message pool was kept")
 	if(mode != "off" && wanted > 1)
 		failures += map_expect(map_stat(stats, "map_message_pool_reuse_reused") > 0, "no message pool was reused")
+	if(mode != "off")
+		failures += map_expect(map_stat(stats, "map_hud_sync_unchanged") > 0, "no unchanged hud sync hit")
+		failures += map_expect(map_stat(stats, "map_hud_sync_in_place") > 0, "no in-place hud sync hit")
 	world.log << "MAP_TEST_RESULT: [failures ? "FAIL [failures]" : "PASS"]"
 	shutdown()
