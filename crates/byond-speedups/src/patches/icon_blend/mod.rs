@@ -18,9 +18,9 @@
 //!   re-sorting every state for each destination state;
 //! - delays `PixBitsShared::Clone` until after clipping (and skips cloning a
 //!   shared frame when an overlay/underlay/or source rect is all transparent);
-//! - blends 4 pixels at a time with SSE2 integer `mul255` (bit-exact to BYOND's
-//!   `InitAlphaTable` for all 65,536 byte pairs) and fast transparent /
-//!   binary-alpha paths.
+//! - blends native-width SIMD pixels via `fearless_simd` with integer `mul255`
+//!   (bit-exact to BYOND's `InitAlphaTable` for all 65,536 byte pairs) and fast
+//!   transparent / binary-alpha paths.
 
 mod blend;
 mod install;

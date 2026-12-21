@@ -3457,6 +3457,61 @@ pub const SPEEDUPS_CATALOG: &[Recipe] = &[
 		hops: &[],
 		extract: Extract::Entry,
 	},
+	// Icon extraction and lazy materialization targets (516.1687 Linux).
+	Recipe {
+		name: "icon_ops_eval",
+		versions: SPEEDUPS_RANGE,
+		// `cdecl (IconOpsBuf *ops, int start_off, DMIcon *dst,
+		// IconContextCallback *cb, u8 has_prev, u8 size_only) -> int`:
+		// evaluates lazy DDMI icon opcodes into `dst`.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 BA 10 00 00 00 89 E5 57 31 FF 56 53 81 EC B8 00 00 00 0F B6 45 1C 8B 75 08 89 55 \
+			 90 68 04 01 00 00",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "icon_ops_extract_site",
+		versions: SPEEDUPS_RANGE,
+		// Case 0x40 (`extractIcon`) inside `icon_ops_eval`: calls
+		// `icon_ops_materialize_slot` then `extractIcon`, 63 bytes before the
+		// shared `or [ebp-98h], eax; add esp, 20h` tail. Matches stock code
+		// only.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"83 EC 08 FF 75 14 53 E8 ?? ?? ?? ?? 83 C4 10 84 C0 0F 84 ?? ?? ?? ?? 89 F0 83 EC 0C \
+			 0F BE F0 0F BE 85 60 FF FF FF 56 50 0F BE 85 70 FF FF FF 50 57 FF 73 08 E8 ?? ?? ?? \
+			 ?? 8D B6 00 00 00 00",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "icon_ops_materialize_slot",
+		versions: SPEEDUPS_RANGE,
+		// `cdecl (IconStackSlot *slot, IconContextCallback *cb) -> u8`:
+		// materializes a lazy icon op-stack entry in place. First call inside
+		// `icon_ops_extract_site`.
+		anchor: Anchor::From("icon_ops_extract_site"),
+		hops: &[0],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "new_icon_extract_site",
+		versions: SPEEDUPS_RANGE,
+		// Materialized `new /icon(src, state, dir, frame, moving)` copy+extract
+		// sequence (`DMIcon::DMIcon(const DMIcon&)` followed by `extractIcon`),
+		// 35 bytes. Matches stock code only.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"58 5A 8B 55 E4 52 56 E8 ?? ?? ?? ?? 58 89 73 18 FF 75 D8 57 FF 75 DC FF 75 E0 56 E8 \
+			 ?? ?? ?? ?? 83 C4 20",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
 ];
 
 // These masks were derived on current Linux builds because auxtools' old Linux

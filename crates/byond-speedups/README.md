@@ -26,6 +26,8 @@ DreamDaemon speed patches that have nothing to do with compiling procs, all on
   `oviewers()`, `hearers()`, `ohearers()`, and `dview()` (`sight_cache`);
 - batched `overlays +=` / `-=` and `underlays +=` / `-=` list updates (`overlay_batch`);
 - SIMD pixel blending and indexed state matching for `/icon/Blend` (`icon_blend`);
+- single-pass `extractIcon` and direct clone-and-extract for lazy and materialized
+  single-state icon copies (`icon_extract`);
 - not a speedup: a guard against innocent players being dropped with "Sequence number N
   expected but 42 received" (a rewrite of dmfast's `hubsock` that covers more sites).
 
@@ -774,6 +776,46 @@ patches `off`, 32x32 frames):
 | 100 x 100-state 4-dir `Blend(color, ICON_MULTIPLY)` | 38.28 ms | 7.03 ms | 5.45x |
 | 100 x 100-state 4-dir `Blend(color, ICON_OVERLAY)` | 145.31 ms | 14.06 ms | 10.3x |
 | 100 x 100-state 4-dir `Blend(color, ICON_ADD)` | 88.28 ms | 3.13 ms | 28.2x |
+
+## Icon extraction
+
+Extracting a state, direction, or frame (`new /icon(dmi, state, dir, frame, moving)`)
+is the hot core of `/proc/getFlatIcon` and lazy `/icon/Blend` materialization. Stock
+516.1687 Linux does two layers of redundant work:
+
+- `extractIcon` removes every non-matching `DMGraphic` one at a time via
+  `DMIcon::remove`, which linearly scans the array and shifts every remaining pointer
+  and `index` field on every removal (`O(N^2)`), and unconditionally sorts every kept
+  graphic even when its frames are already ordered.
+- Both materialized `new /icon(src, state, dir, ...)` (`sub_428CE0`) and lazy
+  op-buffer evaluation (`sub_573ED0` leading load+extract and nested `case 0x40` slots)
+  copy the entire cached `DMIcon` (every state and frame) via `DMIcon::operator=` /
+  `DMIcon::DMIcon(const DMIcon&)` right before `extractIcon` drops every non-matching
+  state.
+
+`icon_extract` (`BYOND_SPEEDUPS_ICON_EXTRACT`, `on`/`check`/`off`, 516.1687 Linux)
+hooks all four sites:
+
+- detours `extractIcon` with single-pass `O(N)` compaction (updating each kept
+  graphic's `index` once) and a sorted-frame fast path;
+- intercepts materialized `new /icon(...)` (`new_icon_extract_site`), lazy leading
+  `[0x01 rsrc][state][0x40]` prefixes (`icon_ops_eval`), and nested lazy `case 0x40`
+  slots (`icon_ops_extract_site`) to clone only the surviving states and frames directly
+  from the read-only cached `DMIcon` (sharing `PixBits` refcounts directly), resuming
+  `icon_ops_eval` with `has_prev = 1` when additional ops follow.
+
+In `check` mode each extraction compares its output against a fresh stock
+`DMIcon::DMIcon(const DMIcon&)` + stock `extractIcon` across return value, header
+fields, every graphic's metadata/name/`index`, and every frame's metadata and pixels.
+Measured on 516.1687 Linux with a genuine 100-state 4-dir 32x32 `.dmi` (other patches
+`off`):
+
+| Workload | `all off` | `icon_frame_share` only | `icon_extract` only | `frame_share` + `blend` + `extract` |
+|---|---:|---:|---:|---:|
+| `new('big100.dmi', state, dir)` x 2,000 (lazy) | 139.84 ms | 60.16 ms | 6.25 ms (22.4x) | 6.25 ms (22.4x) |
+| `new(mat100, state, dir)` x 2,000 (materialized) | 139.06 ms | 55.47 ms | 6.25 ms (22.2x) | 6.25 ms (22.2x) |
+| Simulated `getFlatIcon` (500 x 8 lazy layers) | 320.31 ms | 141.41 ms | 25.00 ms (12.8x) | 16.41 ms (19.5x) |
+| Simulated `getFlatIcon` (500 x 8 materialized layers) | 317.97 ms | 140.63 ms | 23.44 ms (13.6x) | 17.19 ms (18.5x) |
 
 byond-re has a bpftrace script that times each rebuild, and it probes the same
 call (`0x2D52AD`). It has not been tried with this patch installed; do not run

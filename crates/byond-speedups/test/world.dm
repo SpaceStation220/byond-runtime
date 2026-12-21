@@ -539,12 +539,13 @@
 	var/sight_cache = speedups_sight_cache(mode)
 	var/overlay_batch = speedups_overlay_batch()
 	var/icon_blend = speedups_icon_blend()
+	var/icon_extract = speedups_icon_extract()
 
 	var/stats = call_ext(speedups_dll(), "byond_speedups_stats")()
 	world.log << "SPEEDUPS_TEST_MODE: [mode]"
 	world.log << "SPEEDUPS_TEST_STATS: [stats]"
 	world.log << "SPEEDUPS_TEST_LOOKUPS: [count] strings, [misses] not found again"
-	world.log << "SPEEDUPS_TEST_DIGEST: [speedups_digest()];[views];[turf_vars];[proc_names];[icons];[pathfind];[sight_cache];[overlay_batch];[icon_blend]"
+	world.log << "SPEEDUPS_TEST_DIGEST: [speedups_digest()];[views];[turf_vars];[proc_names];[icons];[pathfind];[sight_cache];[overlay_batch];[icon_blend];[icon_extract]"
 
 	var/failures = 0
 	failures += speedups_expect(misses == 0, "[misses] of [count] strings were not found again")
@@ -627,10 +628,22 @@
 		failures += speedups_expect(speedups_stat(stats, "icon_blend_sorts_skipped") > 0, "icon_blend skipped 0 sorts")
 		failures += speedups_expect(speedups_stat(stats, "icon_blend_clones_skipped") > 0, "icon_blend skipped 0 shared clones")
 		failures += speedups_expect(speedups_stat(stats, "icon_blend_mismatches") == 0, "icon_blend disagreed with stock")
+		failures += speedups_expect(speedups_stat(stats, "icon_extract_installed") == 1, "icon_extract did not install")
+		failures += speedups_expect(speedups_stat(stats, "icon_extract_direct_hits") > 0, "icon_extract had 0 direct hits")
+		failures += speedups_expect(speedups_stat(stats, "icon_extract_lazy_head_hits") > 0, "icon_extract had 0 lazy_head hits")
+		failures += speedups_expect(speedups_stat(stats, "icon_extract_lazy_slot_hits") > 0, "icon_extract had 0 lazy_slot hits")
+		failures += speedups_expect(speedups_stat(stats, "icon_extract_mat_new_hits") > 0, "icon_extract had 0 mat_new hits")
+		failures += speedups_expect(speedups_stat(stats, "icon_extract_states_skipped") > 0, "icon_extract skipped 0 states")
+		failures += speedups_expect(speedups_stat(stats, "icon_extract_sorts_skipped") > 0, "icon_extract skipped 0 sorts")
+		failures += speedups_expect(speedups_stat(stats, "icon_extract_mismatches") == 0, "icon_extract disagreed with stock")
 	else
 		failures += speedups_expect(speedups_stat(stats, "icon_blend_installed") == 0, "icon_blend installed when off")
 		failures += speedups_expect(speedups_stat(stats, "icon_blend_icon_hits") == 0, "icon_blend counted icon hits when off")
 		failures += speedups_expect(speedups_stat(stats, "icon_blend_col_hits") == 0, "icon_blend counted col hits when off")
+		failures += speedups_expect(speedups_stat(stats, "icon_extract_installed") == 0, "icon_extract installed when off")
+		failures += speedups_expect(speedups_stat(stats, "icon_extract_direct_hits") == 0, "icon_extract counted direct hits when off")
+		failures += speedups_expect(speedups_stat(stats, "icon_extract_lazy_head_hits") == 0, "icon_extract counted lazy_head hits when off")
+		failures += speedups_expect(speedups_stat(stats, "icon_extract_mat_new_hits") == 0, "icon_extract counted mat_new hits when off")
 	failures += speedups_turf_slots()
 	var/rebuilds = speedups_stat(stats, "rebuilds")
 	switch(mode)
@@ -931,3 +944,81 @@
 			rows += "ms_[st]_[d]=[speedups_icon_pixels(icon(multi_dst, st, d, 2))]"
 
 	return "icon_blend [length(rows)] [md5(jointext(rows, ","))]"
+
+// Exercises `icon_extract` across all four hook paths: materialized `new /icon`
+// (`mat_new`), lazy op-buffer leading extract (`lazy_head`), nested lazy slot
+// extract (`lazy_slot`), and direct in-place `extractIcon` (`direct`).
+/proc/speedups_icon_extract()
+	var/list/rows = list()
+	var/list/dirs = list(SOUTH, NORTH, EAST, WEST)
+
+	// 1. Materialized multi-state icon with dirs, frames, moving flag, and empty state (`mat_new`)
+	var/icon/multi = new('speedups.dmi')
+	for(var/s in 1 to 20)
+		for(var/d in dirs)
+			for(var/f in 1 to 2)
+				var/icon/tile = new('speedups.dmi', "base")
+				tile.DrawBox(rgb(s * 11, d * 25, f * 90, 220), 2, 2, 12 + (s % 10), 18)
+				multi.Insert(tile, "s_[s]", d, f)
+	for(var/mv in list(0, 1))
+		for(var/d in list(SOUTH, NORTH))
+			var/icon/mt = new('speedups.dmi', "base")
+			mt.DrawBox(rgb(200, mv * 180, d * 40, 255), 5, 5, 20, 20)
+			multi.Insert(mt, "mv", d, 1, mv)
+	var/icon/empty_tile = new('speedups.dmi', "base")
+	empty_tile.DrawBox("#44aa66ff", 1, 1, 16, 16)
+	multi.Insert(empty_tile, "", SOUTH, 1)
+	multi.GetPixel(1, 1)
+
+	var/icon/m1 = new(multi, "s_12", EAST, 2)
+	rows += "m1=[length(icon_states(m1))]:[speedups_icon_pixels(m1)]"
+	var/icon/m2 = new(multi, "mv", NORTH, 1, 1)
+	rows += "m2=[length(icon_states(m2))]:[speedups_icon_pixels(m2)]"
+	var/icon/m3 = new(multi, "mv", NORTH, 1, 0)
+	rows += "m3=[length(icon_states(m3))]:[speedups_icon_pixels(m3)]"
+	var/icon/m4 = new(multi, "s_5")
+	rows += "m4=[length(icon_states(m4))]:[speedups_icon_pixels(icon(m4, "", WEST, 2))]"
+	var/icon/m5 = new(multi, null, WEST)
+	rows += "m5=[length(icon_states(m5))]:[speedups_icon_pixels(icon(m5, "s_3", SOUTH, 2))]"
+	var/icon/m6 = new(multi, null, null, 2)
+	rows += "m6=[length(icon_states(m6))]:[speedups_icon_pixels(icon(m6, "s_19", NORTH, 1))]"
+	var/icon/m7 = new(multi, null, null, null, 1)
+	rows += "m7=[length(icon_states(m7))]:[speedups_icon_pixels(icon(m7, "mv", SOUTH, 1))]"
+	var/icon/m_miss = new(multi, "does_not_exist")
+	rows += "mmiss=[length(icon_states(m_miss))]:[speedups_icon_pixels(icon(m_miss, "s_1", SOUTH, 1))]"
+	var/icon/m_oob = new(multi, "s_1", SOUTHEAST)
+	rows += "moob=[length(icon_states(m_oob))]"
+	var/icon/m_empty = new(multi, "")
+	rows += "mempty=[length(icon_states(m_empty))]:[speedups_icon_pixels(m_empty)]"
+
+	// 2. Warm the `.dmi` cache so lazy ops hit `IconContext::Check` (`lazy_head`)
+	var/icon/warm = new('speedups.dmi')
+	warm.GetPixel(1, 1)
+
+	var/icon/lh1 = new('speedups.dmi', "base", SOUTH, 1)
+	rows += "lh1=[speedups_icon_pixels(lh1)]"
+	var/icon/lh2 = new('speedups.dmi', "base", SOUTH)
+	lh2.Blend("#336699cc", ICON_MULTIPLY)
+	rows += "lh2=[speedups_icon_pixels(lh2)]"
+	var/icon/lh3 = new('speedups.dmi', null, SOUTH)
+	rows += "lh3=[length(icon_states(lh3))]:[speedups_icon_pixels(lh3)]"
+	var/icon/lh_miss = new('speedups.dmi', "nope")
+	rows += "lhmiss=[length(icon_states(lh_miss))]:[speedups_icon_pixels(lh_miss)]"
+	// Chained self-blend immediately after extract (guards the `0x06` dup opcode)
+	var/icon/lh_dup = new('speedups.dmi', "base")
+	lh_dup.Blend(lh_dup, ICON_ADD)
+	rows += "lhdup=[speedups_icon_pixels(lh_dup)]"
+
+	// 3. Nested lazy extract as Blend source (`lazy_slot` at `0x574561`)
+	var/icon/ls_base = new('speedups.dmi', "base", SOUTH)
+	var/icon/ls_ov = new('speedups.dmi', "base", SOUTH)
+	ls_base.Blend(ls_ov, ICON_OVERLAY, 4, 4)
+	rows += "ls=[speedups_icon_pixels(ls_base)]"
+
+	// 4. Direct in-place `extractIcon` on an already-owned op-stack icon (`direct`)
+	var/icon/d_base = new('speedups.dmi')
+	d_base.Blend("#204060ff", ICON_ADD)
+	var/icon/d_ext = new(d_base, "base", SOUTH, 1)
+	rows += "dir=[length(icon_states(d_ext))]:[speedups_icon_pixels(d_ext)]"
+
+	return "icon_extract [length(rows)] [md5(jointext(rows, ","))]"

@@ -24,8 +24,10 @@
 //!   (`patches::sight_cache`);
 //! - batched `overlays +=` / `-=` and `underlays +=` / `-=` list updates
 //!   (`patches::overlay_batch`);
-//! - SSE2 pixel blending and indexed state matching for `/icon/Blend`
+//! - SIMD pixel blending and indexed state matching for `/icon/Blend`
 //!   (`patches::icon_blend`);
+//! - single-pass `extractIcon` and direct clone-and-extract for lazy and
+//!   materialized single-state icon copies (`patches::icon_extract`);
 //! - not a speedup: a guard that stops a stale player connection from taking
 //!   over the hub connection's socket, which drops other players with a
 //!   sequence number error (`patches::hub_socket_guard`).

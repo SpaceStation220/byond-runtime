@@ -8001,6 +8001,26 @@ pub const EXPECT_LINUX: &[Expect] = &[
 		kind: ExpectKind::Rva,
 		expected: &[(1687, 0x417B60)],
 	},
+	Expect {
+		name: "icon_ops_eval",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x573ED0)],
+	},
+	Expect {
+		name: "icon_ops_extract_site",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x574561)],
+	},
+	Expect {
+		name: "icon_ops_materialize_slot",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x572460)],
+	},
+	Expect {
+		name: "new_icon_extract_site",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x428F15)],
+	},
 ];
 
 // RECORDER_CATALOG. Each primary shares its table with its altsig, so the two
