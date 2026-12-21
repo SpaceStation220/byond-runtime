@@ -34,7 +34,7 @@ cd "$STAGE" || exit 1
 export BYOND_SPEEDUPS_DLL="$STAGE/libbyond_speedups.so"
 export LD_LIBRARY_PATH="$(dirname "$DD_PATH"):${LD_LIBRARY_PATH:-}"
 export SPEEDUPS_MAP_MODE="$MODE" SPEEDUPS_MAP_CLIENTS="$CLIENTS"
-for patch in SEEN_SWEEP UNCHANGED_CHECK WALK_STARTS TURF_PREFETCH MESSAGE_POOL_REUSE HUD_SYNC IMAGE_VIS_SKIP; do
+for patch in SEEN_SWEEP UNCHANGED_CHECK TRACK_INDEX WALK_STARTS TURF_PREFETCH MESSAGE_POOL_REUSE HUD_SYNC IMAGE_VIS_SKIP; do
 	export "BYOND_SPEEDUPS_MAP_$patch=$MODE"
 done
 # the world waits for its clients, so this also bounds a client that never joins

@@ -200,7 +200,7 @@
 	world.log << "MAP_TEST_MODE: [mode], [clients] of [wanted] clients still connected"
 	world.log << "MAP_TEST_STATS: [stats]"
 	var/failures = map_expect(clients == wanted, "a client dropped")
-	var/list/patches = list("map_seen_sweep", "map_unchanged_check", "map_walk_starts", "map_turf_prefetch", "map_message_pool_reuse", "map_hud_sync", "map_image_vis_skip")
+	var/list/patches = list("map_seen_sweep", "map_unchanged_check", "map_track_index", "map_walk_starts", "map_turf_prefetch", "map_message_pool_reuse", "map_hud_sync", "map_image_vis_skip")
 	for(var/patch in patches)
 		failures += map_expect(map_stat(stats, patch) == (mode == "off" ? 0 : 1), "[patch] installed is not right for [mode]")
 	if(mode == "check")
@@ -208,6 +208,8 @@
 			failures += map_expect(map_stat(stats, "[patch]_mismatched") == 0, "[patch] mismatched")
 		failures += map_expect(map_stat(stats, "map_seen_sweep_checked") > 0, "no seen sweep was checked")
 		failures += map_expect(map_stat(stats, "map_unchanged_check_unchanged") > 0, "no unchanged atom was checked")
+		failures += map_expect(map_stat(stats, "map_track_index_checked") > 0, "no track index lookup was checked")
+		failures += map_expect(map_stat(stats, "map_track_index_hits") > 0, "no track index lookup hit")
 		failures += map_expect(map_stat(stats, "map_walk_starts_late") > 0, "no walk started late")
 		failures += map_expect(map_stat(stats, "map_turf_prefetch_followed") > 0, "no turf call followed the one before")
 		failures += map_expect(map_stat(stats, "map_hud_sync_checked") > 0, "no hud sync was checked")
@@ -227,5 +229,6 @@
 	if(mode != "off")
 		failures += map_expect(map_stat(stats, "map_hud_sync_unchanged") > 0, "no unchanged hud sync hit")
 		failures += map_expect(map_stat(stats, "map_hud_sync_in_place") > 0, "no in-place hud sync hit")
+		failures += map_expect(map_stat(stats, "map_image_vis_skip_max_active") >= 1, "no active vis_contents image was recorded")
 	world.log << "MAP_TEST_RESULT: [failures ? "FAIL [failures]" : "PASS"]"
 	shutdown()

@@ -36,7 +36,7 @@
 //! keeps its red-black color (0 or 1). So the pool's live slots are exactly the
 //! list. Check mode proves that on every call.
 
-use super::{CONTAINER_FIRST, Checks, NODE_FLAGS, NODE_NEXT, SEEN};
+use super::{CONTAINER_FIRST, Checks, NODE_FLAGS, NODE_NEXT, SEEN, track_index, unchanged_check};
 use crate::{
 	byond::{read, write},
 	code::{InstallCtx, JMP, Mode, expect_stock, mode, write_rel32_branch},
@@ -54,8 +54,9 @@ const NODE_SIZE: usize = 0x5C;
 const CHUNK_COUNT: usize = 0x14;
 const CHUNKS: usize = 0x18;
 const SLOTS_PER_CHUNK: usize = 0x20;
-/// A node's red-black color, 0xFFFF in a free slot.
+/// A node's red-black color, 0xFFFF in a free slot, and its atom id.
 const NODE_COLOR: usize = 0x18;
+const NODE_ID: usize = 0x1C;
 const FREE: u16 = 0xFFFF;
 
 /// The whole function: `mov eax,[esp+4] ; mov eax,[eax+4] ; loop { and word
@@ -101,11 +102,42 @@ unsafe fn each_slot(container: usize, all: bool, mut visit: impl FnMut(usize, bo
 	}
 }
 
+/// Sums live node counts across `container`'s chunks (typically 1-10 chunks).
+///
+/// # Safety
+/// `container` is a live container.
+unsafe fn total_live(container: usize) -> usize {
+	// SAFETY: as `each_slot`.
+	unsafe {
+		let chunks = read::<u32>(container + CHUNKS) as usize;
+		let mut total = 0usize;
+		for chunk in 0..read::<u32>(container + CHUNK_COUNT) as usize {
+			if read::<u32>(chunks + 8 * chunk) != 0 {
+				total += read::<u32>(chunks + 8 * chunk + 4) as usize;
+			}
+		}
+		total
+	}
+}
+
 /// # Safety
 /// `container` is a live container.
 unsafe fn sweep(container: usize) {
 	// SAFETY: as the caller promises.
 	unsafe {
+		if track_index::is_enabled() && unchanged_check::is_installed() {
+			let live_count = total_live(container);
+			if track_index::populate(container, live_count, |inserter| {
+				each_slot(container, false, |node, live| {
+					if live {
+						write(node + NODE_FLAGS, read::<u16>(node + NODE_FLAGS) & !SEEN);
+						inserter.insert(read::<u32>(node + NODE_ID), node);
+					}
+				});
+			}) {
+				return;
+			}
+		}
 		each_slot(container, false, |node, live| {
 			if live {
 				write(node + NODE_FLAGS, read::<u16>(node + NODE_FLAGS) & !SEEN);

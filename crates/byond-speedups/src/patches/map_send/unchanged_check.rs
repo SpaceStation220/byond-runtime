@@ -41,9 +41,12 @@
 //! library cannot hold in code, so the same instructions are built at run
 //! time on a stub page, followed by the six entry bytes they displace.
 
-use super::{Checks, NODE_FLAGS, SEEN};
+use super::{
+	Checks, NODE_FLAGS, SEEN,
+	track_index::{self, Lookup},
+};
 use crate::{
-	byond::{ATOM_SERIAL, read},
+	byond::{ATOM_SERIAL, read, write},
 	code::{
 		InstallCtx, JMP, Mode, StubPage, branch_target, expect_mask, expect_stock, mode,
 		rel32_target, write_rel32_branch,
@@ -125,12 +128,18 @@ const RELEASE_NONE: &str = "83 C4 08 5B C3";
 type TrackUpdate = unsafe extern "C" fn(usize, u32, usize, u32) -> u32;
 
 static INSTALLED: AtomicBool = AtomicBool::new(false);
+static CHECK_UNCHANGED: AtomicBool = AtomicBool::new(false);
 static CHECKS: Checks = Checks::new("map_unchanged_check");
 static UNCHANGED: AtomicU64 = AtomicU64::new(0);
 /// Check mode's original (the moved entry, then the rest) and its copy of
 /// [`FAST`].
 static ORIGINAL: AtomicUsize = AtomicUsize::new(0);
 static PROBE: AtomicUsize = AtomicUsize::new(0);
+
+#[inline]
+pub fn is_installed() -> bool {
+	INSTALLED.load(Relaxed)
+}
 
 /// The node for `id`, found as the stub finds it.
 ///
@@ -163,6 +172,36 @@ unsafe fn node_bytes(node: usize) -> [u8; NODE_BYTES] {
 		.expect("NODE_BYTES long")
 }
 
+/// `On`-mode entry when `track_index` is active: probes the thread-local flat
+/// hash table populated during `seen_sweep`, skips the RB-tree on `Absent`, and
+/// falls back to the RB-tree only when the container was not indexed.
+unsafe extern "C" fn fast_indexed(
+	container: usize,
+	id: u32,
+	atom: usize,
+	on_tile_next: u32,
+) -> u32 {
+	// SAFETY: BYOND's own arguments: live container only this thread uses, live
+	// atom, and `ORIGINAL` stored at install.
+	unsafe {
+		let node = match track_index::lookup(container, id) {
+			Lookup::Hit(node) => Some(node),
+			Lookup::Absent => None,
+			Lookup::NotIndexed => find(container, id),
+		};
+		if let Some(node) = node
+			&& read::<u32>(node + NODE_SERIAL) == read::<u32>(atom + ATOM_SERIAL)
+			&& read::<u32>(node + NODE_ON_TILE_NEXT) == on_tile_next
+		{
+			let flags = read::<u16>(node + NODE_FLAGS) | SEEN;
+			write(node + NODE_FLAGS, flags);
+			return u32::from(flags) & RESULT_MASK;
+		}
+		let original: TrackUpdate = mem::transmute(ORIGINAL.load(Relaxed));
+		original(container, id, atom, on_tile_next)
+	}
+}
+
 /// Check mode's hook. Where the stub would answer, the shipped [`FAST`] bytes
 /// run first and must leave the node and result exactly as expected; then the
 /// node is put back and BYOND's original must agree. The original runs second
@@ -173,13 +212,24 @@ unsafe extern "C" fn checked(container: usize, id: u32, atom: usize, on_tile_nex
 	// own arguments: a live container only this thread uses, and a live atom.
 	unsafe {
 		let original: TrackUpdate = mem::transmute(ORIGINAL.load(Relaxed));
-		let probe: TrackUpdate = mem::transmute(PROBE.load(Relaxed));
 		let serial = read::<u32>(atom + ATOM_SERIAL);
 		let found = find(container, id);
+		if track_index::is_check_mode() {
+			track_index::record_check(container, id, found);
+		}
 		let unchanged = found.filter(|&node| {
 			read::<u32>(node + NODE_SERIAL) == serial
 				&& read::<u32>(node + NODE_ON_TILE_NEXT) == on_tile_next
 		});
+		if !CHECK_UNCHANGED.load(Relaxed) {
+			if let Some(node) = unchanged {
+				let flags = read::<u16>(node + NODE_FLAGS) | SEEN;
+				write(node + NODE_FLAGS, flags);
+				return u32::from(flags) & RESULT_MASK;
+			}
+			return original(container, id, atom, on_tile_next);
+		}
+		let probe: TrackUpdate = mem::transmute(PROBE.load(Relaxed));
 		let Some(node) = unchanged else {
 			let before = found.map(|node| node_bytes(node));
 			let fast = probe(container, id, atom, on_tile_next);
@@ -260,10 +310,16 @@ pub fn install(ctx: &InstallCtx) -> Result<(), String> {
 	ctx.pin_library()?;
 
 	let mut page = StubPage::new()?;
-	let target = if mode == Mode::Check {
+	let target = if mode == Mode::Check || track_index::is_check_mode() {
+		CHECK_UNCHANGED.store(mode == Mode::Check, Relaxed);
 		ORIGINAL.store(page.push(&[&ENTRY], entry + ENTRY.len()), Relaxed);
-		PROBE.store(page.push_code(&[&FAST, &MISS_RETURN]), Relaxed);
+		if mode == Mode::Check {
+			PROBE.store(page.push_code(&[&FAST, &MISS_RETURN]), Relaxed);
+		}
 		checked as *const () as usize
+	} else if track_index::is_enabled() {
+		ORIGINAL.store(page.push(&[&ENTRY], entry + ENTRY.len()), Relaxed);
+		fast_indexed as *const () as usize
 	} else {
 		page.push(&[&FAST, &ENTRY], entry + ENTRY.len())
 	};

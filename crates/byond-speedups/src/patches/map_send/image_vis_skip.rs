@@ -77,10 +77,6 @@ const GET_VIS_BLOCK_ENTRY: [u8; 8] = [0x53, 0x83, 0xEC, 0x08, 0x8B, 0x4C, 0x24, 
 /// ecx, [esp+10h]`).
 const GET_VIS_ENTRY: [u8; 7] = [0x57, 0x56, 0x53, 0x8B, 0x4C, 0x24, 0x10];
 
-/// `map_changes_consume` entry mask (`cmp byte ptr [abs], 0; push edi; push
-/// esi; push ebx; jnz +0Ah`).
-const MAP_CHANGES_ENTRY: &str = "80 3D ?? ?? ?? ?? 00 57 56 53 75 0A";
-
 /// The `client.images` vis loop in `send_maps_client` (`+0x02CF`):
 /// `mov ebx, [eax+138h]; test ebx, ebx; jz ...; call image_by_id (+0x27); ...;
 /// call send_maps_walk_vis_contents (+0x4A)`.
@@ -103,7 +99,6 @@ const IMAGE_TABLE_OPERAND: usize = 0x0F;
 const WALK_VIS_PROLOGUE: [u8; 10] = [0x55, 0x57, 0x56, 0x53, 0x83, 0xEC, 0x3C, 0x8B, 0x6A, 0x04];
 
 type GetVisContents = unsafe extern "C" fn(tag: u8, id: u32, create: u8) -> usize;
-type MapChangesConsume = unsafe extern "C" fn();
 
 #[repr(C)]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -121,11 +116,12 @@ struct Globals {
 static GLOBALS: OnceLock<Globals> = OnceLock::new();
 static ORIG_GET_VIS_BLOCK: AtomicUsize = AtomicUsize::new(0);
 static ORIG_GET_VIS: AtomicUsize = AtomicUsize::new(0);
-static ORIG_MAP_CHANGES: AtomicUsize = AtomicUsize::new(0);
 static INSTALLED: AtomicBool = AtomicBool::new(false);
 static CHECKS: Checks = Checks::new("map_image_vis_skip");
 static SKIPPED: AtomicU64 = AtomicU64::new(0);
 static TARGETED: AtomicU64 = AtomicU64::new(0);
+static LAST_ACTIVE_LEN: AtomicUsize = AtomicUsize::new(0);
+static MAX_ACTIVE_LEN: AtomicUsize = AtomicUsize::new(0);
 
 /// Fast flag read on the game thread in `map_changes_consume` so the common
 /// zero-candidate case never touches the mutex.
@@ -181,6 +177,8 @@ pub fn on_reboot() {
 	}
 	ACTIVE_LEN.store(0, Release);
 	ACTIVE_PTR.store(0, Release);
+	LAST_ACTIVE_LEN.store(0, Relaxed);
+	MAX_ACTIVE_LEN.store(0, Relaxed);
 	CANDIDATES.lock().clear();
 	ACTIVE_STORAGE.lock().clear();
 	HAS_CANDIDATES.store(false, Release);
@@ -256,16 +254,16 @@ fn refresh_active_images(globals: &Globals) {
 			});
 		}
 	}
+	let active_len = active.len();
 	HAS_CANDIDATES.store(!cands.is_empty(), Release);
 	ACTIVE_PTR.store(active.as_ptr() as usize, Release);
-	ACTIVE_LEN.store(active.len(), Release);
+	ACTIVE_LEN.store(active_len, Release);
+	LAST_ACTIVE_LEN.store(active_len, Relaxed);
+	MAX_ACTIVE_LEN.fetch_max(active_len, Relaxed);
 }
 
-/// Detour on `map_changes_consume()` (top of `send_maps`, game thread).
-unsafe extern "C" fn hook_map_changes_consume() {
-	// SAFETY: trampoline stored before detour enabled.
-	let original: MapChangesConsume = unsafe { mem::transmute(ORIG_MAP_CHANGES.load(Relaxed)) };
-	unsafe { original() };
+/// Called from the shared `map_changes_consume` detour on the game thread.
+pub fn on_tick() {
 	if let Some(globals) = GLOBALS.get() {
 		refresh_active_images(globals);
 	}
@@ -507,7 +505,6 @@ pub fn install(ctx: &InstallCtx) -> Result<(), String> {
 
 	let get_vis_block = ctx.resolve(SPEEDUPS_CATALOG, "value_get_vis_block")?;
 	let get_vis = ctx.resolve(SPEEDUPS_CATALOG, "value_get_vis_contents")?;
-	let map_changes = ctx.resolve(SPEEDUPS_CATALOG, "map_changes_consume")?;
 	let image_loop = ctx.resolve(SPEEDUPS_CATALOG, "send_maps_image_vis_loop")?;
 
 	expect_stock(
@@ -516,11 +513,6 @@ pub fn install(ctx: &InstallCtx) -> Result<(), String> {
 		"value_get_vis_block's entry",
 	)?;
 	expect_stock(get_vis, &GET_VIS_ENTRY, "value_get_vis_contents's entry")?;
-	expect_mask(
-		map_changes,
-		MAP_CHANGES_ENTRY,
-		"map_changes_consume's entry",
-	)?;
 	expect_mask(
 		image_loop,
 		IMAGE_LOOP_MASK,
@@ -567,12 +559,7 @@ pub fn install(ctx: &InstallCtx) -> Result<(), String> {
 	unsafe { seed_existing_candidates(GLOBALS.get().expect("just set")) };
 	refresh_active_images(GLOBALS.get().expect("just set"));
 
-	detour(
-		map_changes,
-		hook_map_changes_consume as *const () as usize,
-		&ORIG_MAP_CHANGES,
-		"map_changes_consume",
-	)?;
+	super::ensure_tick_hook(ctx)?;
 
 	let back = image_loop + 6;
 	let mut page = StubPage::new()?;
@@ -590,11 +577,14 @@ pub fn install(ctx: &InstallCtx) -> Result<(), String> {
 
 pub fn summary() -> String {
 	format!(
-		"map_image_vis_skip={} {} map_image_vis_skip_skipped={} map_image_vis_skip_targeted={}",
+		"map_image_vis_skip={} {} map_image_vis_skip_skipped={} map_image_vis_skip_targeted={} \
+		 map_image_vis_skip_active={} map_image_vis_skip_max_active={}",
 		u8::from(INSTALLED.load(Relaxed)),
 		CHECKS.summary(),
 		SKIPPED.load(Relaxed),
 		TARGETED.load(Relaxed),
+		LAST_ACTIVE_LEN.load(Relaxed),
+		MAX_ACTIVE_LEN.load(Relaxed),
 	)
 }
 

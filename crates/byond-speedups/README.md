@@ -170,16 +170,17 @@ truth tests inline, so this only helps interpreted code. Switch:
 
 ## Map sending
 
-Seven patches that cut work out of `send_maps`. Each leaves BYOND's own code
+Eight patches that cut work out of `send_maps`. Each leaves BYOND's own code
 writing every message, so what a client gets should not change; that follows
 from reading the code, and no run compares the bytes sent. The first five are
-ported from dmfast 8.2.1 (BSD-3, notice kept in each source file); the last two
-are native fast paths, all in `src/patches/map_send/`.
+ported from dmfast 8.2.1 (BSD-3, notice kept in each source file); the last
+three are native fast paths, all in `src/patches/map_send/`.
 
 | Switch (`BYOND_SPEEDUPS_MAP_...`) | dmfast | What it changes |
 |---|---|---|
 | `SEEN_SWEEP` | `seenclear` | `client_atom_nodes_clear_seen` clears the seen flag on every tracked atom by walking the container's list in id order. A jump at its entry sweeps the container's node pool in memory order instead. A free slot holds 0xFFFF where a live node keeps its red-black color, so the live slots are exactly the list |
 | `UNCHANGED_CHECK` | `mapskip` | `client_atom_track_update` builds a 92-byte temporary node just to look an atom up. A stub at its entry answers an atom whose serial and next-on-tile id match its node (set the seen flag, return the flags masked with 0xDCF) with a read-only tree descent, and runs the original for anything else |
+| `TRACK_INDEX` | - | While `SEEN_SWEEP` already sweeps a client's tracked-atom pool linearly, populates a small per-worker thread-local open hash table (`(atom_id, node_ptr)`). `UNCHANGED_CHECK` probes that table in one L1 lookup instead of descending the red-black tree, and skips the tree on absent ids. Invalidated at the start of every tick (`map_changes_consume`) and before any node erasure (`prune_dead_atom_nodes`) |
 | `WALK_STARTS` | `treeskip` | `send_client_atom_deltas` walks a client's whole list ten times, one per kind of change. Its ten list loads call stubs: the first walk notes where each flag first appears, the later walks start there or get an empty list |
 | `TURF_PREFETCH` | `turfpf` | The turf loop's call of `cell_tracking_node_lookup` goes through a stub that prefetches the hash bucket, chain node and obj and mob lists of the turfs a few steps ahead. Reads only |
 | `MESSAGE_POOL_REUSE` | `msgpool` | Each map worker that sends builds a pool of 256 messages (about 270 KB) every tick, and the game thread frees it. Detours on the pool's constructor, release and array destroy keep up to 8 freed arrays and rebuild one in place for the next pool |
@@ -197,6 +198,10 @@ patch goes to stderr:
   then the node is put back and BYOND's original must agree. Elsewhere the copy
   must report a miss and touch nothing. The original runs second because it
   sets the seen flag too, and would hide a fast path that forgot to.
+- `TRACK_INDEX`: checks every lookup in a populated TLS hash table against
+  BYOND's red-black tree (hits must return the exact same node; an absent result
+  for a node in the tree is allowed only when that node was inserted after
+  `seen_sweep`, proven by its `0x20` new flag).
 - `WALK_STARTS`: a walk that starts late or is skipped must pass over no node
   carrying its flag.
 - `TURF_PREFETCH`: the loop values read from the frame must agree with the
@@ -642,17 +647,20 @@ fell back to the real sort: `bad_sentinel`, `bad_id`, `dead_node`, `cap_hit`,
 `var_read_split_loads_calls` (call sites moved), `skipped_calls` (sites
 something else had already changed, left alone) and `integer_truth_test` (1
 when installed). Then per map patch, with `X` its name (`map_seen_sweep`,
-`map_unchanged_check`, `map_walk_starts`, `map_turf_prefetch`,
+`map_unchanged_check`, `map_track_index`, `map_walk_starts`, `map_turf_prefetch`,
 `map_message_pool_reuse`, `map_hud_sync`, `map_image_vis_skip`): `X` (1 when
 installed, set after its last write), and in `check` mode `X_checked`,
 `X_mismatched` and `X_worker_checks` (checks that ran on a map worker thread;
 always 0 for `map_message_pool_reuse` and `map_hud_sync`, which run on the game
 thread). Plus `map_unchanged_check_unchanged` (atoms the fast path would
-answer), `map_walk_starts_late` (walks started late or skipped),
+answer), `map_track_index_hits` (index hits verified in `check` mode),
+`map_walk_starts_late` (walks started late or skipped),
 `map_turf_prefetch_followed` (calls whose loop values could be predicted from
 the one before), `map_message_pool_reuse_reused` (pools built on a kept array,
 counted in `on` mode too), `map_hud_sync_unchanged` / `map_hud_sync_in_place` /
-`map_hud_sync_fallback` (counted in `on` and `check` mode), and in `check` mode
+`map_hud_sync_fallback` (counted in `on` and `check` mode), `map_image_vis_skip_active` /
+`map_image_vis_skip_max_active` (last and peak count of images with non-empty
+`vis_contents`, counted in `on` and `check` mode on the game thread), and in `check` mode
 `map_image_vis_skip_skipped` (non-empty `client.images` walks skipped when zero
 images had `vis_contents`) and `map_image_vis_skip_targeted` (clients handled
 via RB-tree lookup). Last, `hub_socket_guard` (1 when installed),
