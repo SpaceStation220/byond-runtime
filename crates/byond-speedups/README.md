@@ -30,6 +30,10 @@ DreamDaemon speed patches that have nothing to do with compiling procs, all on
   `/icon/SwapColor`, and `/icon/SetIntensity` (`icon_color`);
 - single-pass `extractIcon` and direct clone-and-extract for lazy and materialized
   single-state icon copies (`icon_extract`);
+- SIMD case-insensitive ASCII paths for `findtext`, `replacetext`, `uppertext`, and
+  `lowertext` (`text_ci`);
+- an open-addressed hash table and O(1) free-slot stack replacing BYOND's fixed
+  1,024-bucket `turf_slot_intern_hash` and linear free-slot scan (`turf_slot_hash`);
 - not a speedup: a guard against innocent players being dropped with "Sequence number N
   expected but 42 received" (a rewrite of dmfast's `hubsock` that covers more sites).
 
@@ -641,8 +645,8 @@ Anything else is an error, so a typo does not run as `on`. The five map
 switches, `BYOND_SPEEDUPS_LOC_LIST_INDEX`, `BYOND_SPEEDUPS_PROC_NAME_LOOKUP`,
 `BYOND_SPEEDUPS_PROCSHARE`, `BYOND_SPEEDUPS_PATHFIND`, `BYOND_SPEEDUPS_SIGHT_CACHE`,
 `BYOND_SPEEDUPS_OVERLAY_BATCH`, `BYOND_SPEEDUPS_ICON_BLEND`,
-`BYOND_SPEEDUPS_ICON_COLOR`, `BYOND_SPEEDUPS_ICON_EXTRACT`, and
-`BYOND_SPEEDUPS_TEXT_CI` take the same three values. The other six take `on`
+`BYOND_SPEEDUPS_ICON_COLOR`, `BYOND_SPEEDUPS_ICON_EXTRACT`, `BYOND_SPEEDUPS_TEXT_CI`,
+and `BYOND_SPEEDUPS_TURF_SLOT_HASH` take the same three values. The other six take `on`
 (also unset) or `off`, with the same rule.
 
 `byond_speedups_stats` returns one line of `key=value` pairs: `rebuilds`,
@@ -702,7 +706,10 @@ have), `procshare_entries` (entries in BYOND's type tables now, read from every 
 `text_ci_replace_hits`, `text_ci_replace_noops`, `text_ci_replace_fallbacks`,
 `text_ci_upper_hits`, `text_ci_upper_noops`, `text_ci_lower_hits`,
 `text_ci_lower_noops`, `text_ci_case_fallbacks`, `text_ci_checked`, and
-`text_ci_mismatches`.
+`text_ci_mismatches`. Then `turf_slot_hash_mode`, `turf_slot_hash_installed`,
+`turf_slot_hash_hits`, `turf_slot_hash_misses`, `turf_slot_hash_free_reused`,
+`turf_slot_hash_frees`, `turf_slot_hash_resets`, `turf_slot_hash_checked`, and
+`turf_slot_hash_mismatched`.
 
 ## Batched overlay and underlay updates
 
@@ -919,6 +926,45 @@ including DM loop overhead):
 | `uppertext` 16 KB already upper x 10k | 431.25 ms | 3.13 ms | 138.0x |
 | `lowertext` 16 KB mixed x 5k | 214.06 ms | 4.69 ms | 45.7x |
 | `lowertext` 16 KB already lower x 10k | 396.88 ms | 3.13 ms | 127.0x |
+
+## Turf slot hash table
+
+Every turf appearance, underlay, overlay, `luminosity`, type, or area change interns
+its 4-dword `(type_id, appearance_id, area_id, overlay_misc_id)` key through
+`turf_slot_intern`. Stock 516.1687 Linux chains all live slots into a fixed
+1,024-bucket array (`turf_slot_intern_hash`) - about 58,000 live slots on Monkestation,
+giving a median chain length of 56 (mean walk 29.3, max 95) - and on a miss after
+`turf_slot_gc` frees high-index slots, linearly scans `turf_slot_table` from index 0
+to find a null slot.
+
+`turf_slot_hash` (`BYOND_SPEEDUPS_TURF_SLOT_HASH`, `on`/`check`/`off`, 516.1687 Linux)
+detours `turf_slot_intern`, `turf_slot_free`, and `cell_hash_tables_free`:
+
+- seeds an open-addressed `HashMap<SlotKey, u32>` (using a 64-bit mixer so
+  `hashbrown`'s SSE2 top-7-bit `h2` control tags stay populated on 32-bit x86) and an
+  O(1) `free_slots` stack from `turf_slot_table` at install;
+- answers hits directly from the hash table without touching `turf_slot_table` or
+  `BYOND_TurfSlot`, and pops freed indices in O(1) on misses;
+- preserves BYOND's 24-byte `BYOND_TurfSlot` layout, `appearance_inc_ref` /
+  `appearance_dec_ref` and `overlay_misc_id` refcount pairing, `bounds_flags` bit 0
+  sync, periodic `turf_slot_gc(1)` at nonzero `0x8000` capacity boundaries, and
+  teardown resets across `world.Reboot()`, while avoiding stock's 65,536th-entry
+  (`0xFFFF`) slot leak bug when GC trims `turf_slot_count` back to `0xFFFF`;
+- in `on` mode, empties `turf_slot_intern_hash[0..1024]` to `0xFFFF` after seeding so
+  `byond-tracy`'s periodic bucket walk sees 0 chains instead of chasing freed slots,
+  while `byond_speedups_turf_slots` reports our hash table's live count.
+
+In `check` mode stock BYOND continues to own `turf_slot_intern_hash` and allocations
+while every `turf_slot_intern` hit and `turf_slot_free` unlink is compared against our
+hash table (`56,422` checked calls, `32,750` GC frees, `0` mismatches in `run_tests.sh`).
+Measured on 516.1687 Linux (all other patches `off`, including DM loop and
+`appearance_intern` overhead):
+
+| Workload | `turf_slot_hash=off` | `turf_slot_hash=on` | Speedup |
+|---|---:|---:|---:|
+| 20k lighting-style underlay + `luminosity` cycles at 58k live slots (120k hits) | 178.7 ms | 85.8 ms | 2.08x |
+| 7,536 new turf looks at 58k -> 65.5k live slots (misses) | 23.9 ms | 14.1 ms | 1.69x |
+| 10k new turf looks reusing high-index freed slots past 45k live slots (post-GC) | 243.8 ms | 17.0 ms | 14.3x |
 
 byond-re has a bpftrace script that times each rebuild, and it probes the same
 call (`0x2D52AD`). It has not been tried with this patch installed; do not run

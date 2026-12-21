@@ -3579,6 +3579,49 @@ pub const SPEEDUPS_CATALOG: &[Recipe] = &[
 		hops: &[],
 		extract: Extract::Entry,
 	},
+	Recipe {
+		name: "turf_slot_intern",
+		versions: SPEEDUPS_RANGE,
+		// `u32 cdecl (const TurfSlotKey *)`. Interns a 4-dword turf slot key
+		// into BYOND's fixed 1,024-bucket hash table (`turf_slot_intern_hash`).
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 57 56 53 83 EC 1C 8B 6C 24 30 8B 55 00 8B 75 04 8B 7D 0C 8B 5D 08 89 D1 C1 E1 05 \
+			 8D 04 3E 89 1C 24 01 C8 89 D9 C1 E1 0A 01 C8",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "turf_slot_free",
+		versions: SPEEDUPS_RANGE,
+		// `void cdecl (u32 slot)`. Unlinks one slot from
+		// `turf_slot_intern_hash`, releases its appearance and misc list refs,
+		// frees the 24-byte record, and bumps `turf_slot_free_count`. Sole
+		// caller: `turf_slot_gc`.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 57 56 53 83 EC 0C 8B 4C 24 20 81 F9 FF FF 00 00 0F 84 ?? ?? ?? ?? 8B 1D ?? ?? ?? \
+			 ?? 8D 3C 8D 00 00 00 00 8D 2C 3B 8B 75 00 85 F6 0F 84 ?? ?? ?? ?? 8B 16 8B 46 0C 03 \
+			 46 04 C1 E2 05",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "cell_hash_tables_free",
+		versions: SPEEDUPS_RANGE,
+		// `void cdecl ()`. Tears down `turf_var_table`,
+		// `cell_image_tracking_buckets`, and `turf_slot_table` on world
+		// teardown / reboot. Sole caller: `world_free_tables`.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 57 31 FF 56 53 83 EC 0C 8B 1D ?? ?? ?? ?? 85 DB 74 ?? 8D 74 26 00 90 8B 2D ?? ?? \
+			 ?? ?? 8D 34 BD 00 00 00 00 01 F5 8B 5D 00 85 DB 74",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
 ];
 
 // These masks were derived on current Linux builds because auxtools' old Linux

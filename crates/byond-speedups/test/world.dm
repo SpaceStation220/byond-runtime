@@ -542,12 +542,13 @@
 	var/icon_color = speedups_icon_color()
 	var/icon_extract = speedups_icon_extract()
 	var/text_ci = speedups_text_ci()
+	var/turf_slot_hash = speedups_turf_slot_hash()
 
 	var/stats = call_ext(speedups_dll(), "byond_speedups_stats")()
 	world.log << "SPEEDUPS_TEST_MODE: [mode]"
 	world.log << "SPEEDUPS_TEST_STATS: [stats]"
 	world.log << "SPEEDUPS_TEST_LOOKUPS: [count] strings, [misses] not found again"
-	world.log << "SPEEDUPS_TEST_DIGEST: [speedups_digest()];[views];[turf_vars];[proc_names];[icons];[pathfind];[sight_cache];[overlay_batch];[icon_blend];[icon_color];[icon_extract];[text_ci]"
+	world.log << "SPEEDUPS_TEST_DIGEST: [speedups_digest()];[views];[turf_vars];[proc_names];[icons];[pathfind];[sight_cache];[overlay_batch];[icon_blend];[icon_color];[icon_extract];[text_ci];[turf_slot_hash]"
 
 	var/failures = 0
 	failures += speedups_expect(misses == 0, "[misses] of [count] strings were not found again")
@@ -658,7 +659,19 @@
 		failures += speedups_expect(speedups_stat(stats, "text_ci_mismatches") == 0, "text_ci disagreed with stock")
 		if(mode == "check")
 			failures += speedups_expect(speedups_stat(stats, "text_ci_checked") > 0, "text_ci checked 0 calls in check mode")
+		failures += speedups_expect(speedups_stat(stats, "turf_slot_hash_installed") == 1, "turf_slot_hash did not install")
+		failures += speedups_expect(speedups_stat(stats, "turf_slot_hash_hits") > 0, "turf_slot_hash had 0 hits")
+		failures += speedups_expect(speedups_stat(stats, "turf_slot_hash_misses") > 0, "turf_slot_hash had 0 misses")
+		failures += speedups_expect(speedups_stat(stats, "turf_slot_hash_frees") > 0, "turf_slot_hash saw 0 GC frees")
+		failures += speedups_expect(speedups_stat(stats, "turf_slot_hash_mismatched") == 0, "turf_slot_hash disagreed with stock")
+		if(mode == "on")
+			failures += speedups_expect(speedups_stat(stats, "turf_slot_hash_free_reused") > 0, "turf_slot_hash reused 0 freed slots")
+		if(mode == "check")
+			failures += speedups_expect(speedups_stat(stats, "turf_slot_hash_checked") > 0, "turf_slot_hash checked 0 calls in check mode")
 	else
+		failures += speedups_expect(speedups_stat(stats, "turf_slot_hash_installed") == 0, "turf_slot_hash installed when off")
+		failures += speedups_expect(speedups_stat(stats, "turf_slot_hash_hits") == 0, "turf_slot_hash counted hits when off")
+		failures += speedups_expect(speedups_stat(stats, "turf_slot_hash_misses") == 0, "turf_slot_hash counted misses when off")
 		failures += speedups_expect(speedups_stat(stats, "icon_blend_installed") == 0, "icon_blend installed when off")
 		failures += speedups_expect(speedups_stat(stats, "icon_blend_icon_hits") == 0, "icon_blend counted icon hits when off")
 		failures += speedups_expect(speedups_stat(stats, "icon_blend_col_hits") == 0, "icon_blend counted col hits when off")
@@ -707,17 +720,23 @@
 	var/before = trimtext(file2text(REBOOT_MARKER))
 	fdel(REBOOT_MARKER)
 	var/proc_names = md5(speedups_proc_names())
-	// Exercise sight cache across a world reboot too
+	// Exercise sight cache and turf_slot_hash across a world reboot too
 	world.maxx = 15
 	world.maxy = 15
 	world.maxz = 1
-	var/list/post_reboot_v = view(4, locate(8, 8, 1))
+	var/turf/post_t = locate(8, 8, 1)
+	post_t.icon_state = "post_reboot_slot"
+	post_t.luminosity = 3
+	post_t.luminosity = 0
+	var/list/post_reboot_v = view(4, post_t)
 	var/stats = call_ext(speedups_dll(), "byond_speedups_stats")()
 	world.log << "SPEEDUPS_TEST_REBOOT_STATS: [stats]"
 	var/failures = speedups_expect(proc_names == before, "proc lookups answered differently after the reboot")
 	failures += speedups_expect(length(post_reboot_v) > 0, "view() empty after reboot")
 	if(mode != "off")
 		failures += speedups_expect(speedups_stat(stats, "sight_cache_mismatches") == 0, "sight_cache mismatched after reboot")
+		failures += speedups_expect(speedups_stat(stats, "turf_slot_hash_resets") > 0, "turf_slot_hash did not reset on world teardown")
+		failures += speedups_expect(speedups_stat(stats, "turf_slot_hash_mismatched") == 0, "turf_slot_hash mismatched after reboot")
 	failures += speedups_procshare_stats(mode, stats)
 	if(mode != "off")
 		failures += speedups_expect(speedups_stat(stats, "procshare_merges") > 0, "no table was merged through procshare after the reboot")
@@ -1264,3 +1283,47 @@
 	rows += "ul_utf8=[uppertext("wöw αβγ")]/[lowertext("WÖW ΑΒΓ")]"
 
 	return "text_ci [length(rows)] [md5(jointext(rows, ";"))]"
+
+// Exercises `turf_slot_hash` across misses, periodic `turf_slot_gc(1)` at the
+// 32,768 capacity boundary (requires tick >= 1 so `server_tick_counter > 0`),
+// freed-slot reuse, repeated hits, underlays, luminosity, turf type swaps, and
+// area reassignment.
+/proc/speedups_turf_slot_hash()
+	sleep(1)
+	var/turf/T = locate(2, 2, 1)
+	var/list/rows = list()
+
+	// Create > 32,768 distinct turf appearances on one turf so GC fires at the
+	// 0x8000 capacity boundary, frees ~32k slots, and later iterations reuse them.
+	for(var/y in 0 to 130)
+		T.pixel_y = y
+		for(var/x in 0 to 255)
+			T.pixel_x = x
+
+	// Repeated hits over existing appearances + underlays + luminosity + area + type
+	var/mutable_appearance/light = new()
+	light.icon = 'speedups.dmi'
+	light.icon_state = "base"
+	light.color = list(0.5, 0, 0, 0,  0, 0.75, 0, 0,  0, 0, 0.25, 0,  0, 0, 0, 1,  0, 0, 0, 0)
+	var/area/a1 = new /area/speedups_band
+	var/area/a2 = new /area/speedups_band
+	var/list/sample_turfs = list(locate(3, 3, 1), locate(4, 3, 1), locate(5, 3, 1), locate(6, 3, 1))
+	for(var/pass in 1 to 3)
+		for(var/turf/S in sample_turfs)
+			S.underlays += light
+			S.luminosity = 4
+			S.luminosity = 0
+			S.underlays -= light
+			a1.contents += S
+			a2.contents += S
+	var/turf/swapped = locate(7, 3, 1)
+	swapped = new /turf/speedups_wall(swapped)
+	swapped.underlays += light
+	rows += "swap=[swapped.type]/[length(swapped.underlays)]/[swapped.luminosity]"
+	swapped = new /turf/speedups_open(swapped)
+	rows += "open=[swapped.type]/[length(swapped.underlays)]/[swapped.luminosity]"
+
+	for(var/turf/S in sample_turfs)
+		rows += "s=[S.x],[S.y]:[S.type]/[S.loc.type]/[length(S.underlays)]/[S.luminosity]"
+	rows += "end=[T.pixel_x],[T.pixel_y]"
+	return "turf_slot_hash [length(rows)] [md5(jointext(rows, ";"))]"

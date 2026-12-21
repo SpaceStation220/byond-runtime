@@ -62,7 +62,27 @@ fn measure() -> Result<String, String> {
 	let start = Instant::now();
 	// SAFETY: the recipes found these globals, and the game thread is the only
 	// writer, so the arrays they point at hold still while this runs.
-	let (chains, used, cells) = unsafe {
+	let (used, cells) = unsafe {
+		let cells: u32 = read(globals.cell_count);
+		let cell_slots: usize = read(globals.cell_slots);
+		let mut used: Vec<u32> = (0..cells as usize)
+			.map(|cell| read::<u32>(cell_slots + 4 * cell))
+			.filter(|&slot| slot != NO_ID)
+			.collect();
+		used.sort_unstable();
+		used.dedup();
+		(used.len(), cells)
+	};
+	if let Some(slots) = crate::patches::turf_slot_hash::active_slot_count() {
+		return Ok(format!(
+			"turf_slots={slots} turf_slots_used={used} turf_slot_cells={cells} \
+			 turf_slot_chain_min=0 turf_slot_chain_median=0 turf_slot_chain_p90=0 \
+			 turf_slot_chain_max=0 turf_slot_mean_walk=1.0 turf_slot_hash_active=1 \
+			 turf_slot_probe_us={}",
+			start.elapsed().as_micros(),
+		));
+	}
+	let chains = unsafe {
 		let slot_table: usize = read(globals.slot_table);
 		let mut chains = [0u32; BUCKETS];
 		for (bucket, length) in chains.iter_mut().enumerate() {
@@ -76,15 +96,7 @@ fn measure() -> Result<String, String> {
 				slot = read(record + NEXT);
 			}
 		}
-		let cells: u32 = read(globals.cell_count);
-		let cell_slots: usize = read(globals.cell_slots);
-		let mut used: Vec<u32> = (0..cells as usize)
-			.map(|cell| read::<u32>(cell_slots + 4 * cell))
-			.filter(|&slot| slot != NO_ID)
-			.collect();
-		used.sort_unstable();
-		used.dedup();
-		(chains, used.len(), cells)
+		chains
 	};
 	let stats = chain_stats(chains);
 	Ok(format!(

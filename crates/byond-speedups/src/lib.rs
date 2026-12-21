@@ -32,6 +32,8 @@
 //!   materialized single-state icon copies (`patches::icon_extract`);
 //! - SIMD case-insensitive ASCII paths for `findtext`, `replacetext`,
 //!   `uppertext`, and `lowertext` (`patches::text_ci`);
+//! - an open-addressed hash table replacing BYOND's fixed 1,024-bucket turf
+//!   slot hash and linear free-slot scan (`patches::turf_slot_hash`);
 //! - not a speedup: a guard that stops a stale player connection from taking
 //!   over the hub connection's socket, which drops other players with a
 //!   sequence number error (`patches::hub_socket_guard`).

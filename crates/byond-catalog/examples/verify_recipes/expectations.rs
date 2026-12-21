@@ -8046,6 +8046,21 @@ pub const EXPECT_LINUX: &[Expect] = &[
 		kind: ExpectKind::Rva,
 		expected: &[(1687, 0x39A024)],
 	},
+	Expect {
+		name: "turf_slot_intern",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x312990)],
+	},
+	Expect {
+		name: "turf_slot_free",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x312710)],
+	},
+	Expect {
+		name: "cell_hash_tables_free",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x30FD00)],
+	},
 ];
 
 // RECORDER_CATALOG. Each primary shares its table with its altsig, so the two
