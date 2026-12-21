@@ -641,8 +641,9 @@ Anything else is an error, so a typo does not run as `on`. The five map
 switches, `BYOND_SPEEDUPS_LOC_LIST_INDEX`, `BYOND_SPEEDUPS_PROC_NAME_LOOKUP`,
 `BYOND_SPEEDUPS_PROCSHARE`, `BYOND_SPEEDUPS_PATHFIND`, `BYOND_SPEEDUPS_SIGHT_CACHE`,
 `BYOND_SPEEDUPS_OVERLAY_BATCH`, `BYOND_SPEEDUPS_ICON_BLEND`,
-`BYOND_SPEEDUPS_ICON_COLOR`, and `BYOND_SPEEDUPS_ICON_EXTRACT` take the
-same three values. The other six take `on` (also unset) or `off`, with the same rule.
+`BYOND_SPEEDUPS_ICON_COLOR`, `BYOND_SPEEDUPS_ICON_EXTRACT`, and
+`BYOND_SPEEDUPS_TEXT_CI` take the same three values. The other six take `on`
+(also unset) or `off`, with the same rule.
 
 `byond_speedups_stats` returns one line of `key=value` pairs: `rebuilds`,
 `fast` (rebuilds that took the walk's order), `check_matched`,
@@ -696,7 +697,12 @@ have), `procshare_entries` (entries in BYOND's type tables now, read from every 
 `overlay_batch_mismatches`. Then `icon_blend_mode`, `icon_blend_installed`,
 `icon_blend_icon_hits`, `icon_blend_col_hits`, `icon_blend_frames`,
 `icon_blend_sorts_skipped`, `icon_blend_clones_skipped`, `icon_blend_fallbacks`, and
-`icon_blend_mismatches`.
+`icon_blend_mismatches`. Then `icon_color_*`, `icon_extract_*`, and `text_ci_mode`,
+`text_ci_installed`, `text_ci_find_hits`, `text_ci_find_fallbacks`,
+`text_ci_replace_hits`, `text_ci_replace_noops`, `text_ci_replace_fallbacks`,
+`text_ci_upper_hits`, `text_ci_upper_noops`, `text_ci_lower_hits`,
+`text_ci_lower_noops`, `text_ci_case_fallbacks`, `text_ci_checked`, and
+`text_ci_mismatches`.
 
 ## Batched overlay and underlay updates
 
@@ -865,6 +871,54 @@ Measured on 516.1687 Linux with a genuine 100-state 4-dir 32x32 `.dmi` (other pa
 | `new(mat100, state, dir)` x 2,000 (materialized) | 139.06 ms | 55.47 ms | 6.25 ms (22.2x) | 6.25 ms (22.2x) |
 | Simulated `getFlatIcon` (500 x 8 lazy layers) | 320.31 ms | 141.41 ms | 25.00 ms (12.8x) | 16.41 ms (19.5x) |
 | Simulated `getFlatIcon` (500 x 8 materialized layers) | 317.97 ms | 140.63 ms | 23.44 ms (13.6x) | 17.19 ms (18.5x) |
+
+## Case-insensitive text builtins
+
+Stock 516.1687 Linux runs naive libc per-byte calls in its non-UTF-8 case-insensitive
+text builtins:
+
+- `findtext_impl` and `replacetext_impl` call glibc `toupper()` twice per haystack byte
+  (recomputing `toupper(needle[0])` on every mismatch), and `replacetext_impl` constructs
+  two `StringEditor` objects and runs `DetectEncoding` even when no match or pure ASCII
+  output is produced.
+- `UpperText` and `LowerText` (inlined in `exec_proc`) unconditionally `strdup` every
+  non-empty string, loop byte by byte calling `islower`+`toupper` or `isupper`+`tolower`,
+  and intern+free the duplicate even when no byte changed.
+
+`text_ci` (`BYOND_SPEEDUPS_TEXT_CI`, `on`/`check`/`off`, 516.1687 Linux) hooks all four
+(`findtext`, `replacetext`, `uppertext`, `lowertext`, plus `findtext_char` and
+`replacetext_char` on non-UTF-8 strings):
+
+- detours `findtext_impl` and `replacetext_impl` with naked tail-jump shims that use a
+  native-width SIMD (`fearless_simd`) first-and-last-byte case-insensitive scanner, skip
+  allocations on zero-match `replacetext`, reuse a game-thread scratch buffer, and pass
+  `encoding = 0` and `borrow = 1` to `get_string_id` for pure ASCII outputs; `Ex`
+  variants, UTF-8 strings, empty needles, proc-callback or non-string replacements, and
+  pre-514 worlds tail-jump straight to stock with no Rust frame on the stack;
+- patches the non-empty `UpperText` and `LowerText` blocks in `exec_proc` with a
+  native-width SIMD (`fearless_simd`) case scan (returning the original string id
+  directly on no-op), stack/scratch SIMD case flip, and borrowing `get_string_id`
+  interning (UTF-8 strings run stock's `utf8_to_upper_inplace` /
+  `utf8_to_lower_inplace`).
+
+In `check` mode every handled call also runs stock and compares the returned `Value`
+(tag and float bits / string id). Measured on 516.1687 Linux (all other patches `off`,
+including DM loop overhead):
+
+| Workload | `text_ci=off` | `text_ci=on` | Speedup |
+|---|---:|---:|---:|
+| `findtext` 64B miss x 200k | 96.88 ms | 35.94 ms | 2.7x |
+| `findtext` 512B miss x 100k | 243.75 ms | 20.31 ms | 12.0x |
+| `findtext` 16 KB late hit x 5k | 342.19 ms | 1.56 ms | 219.0x |
+| `replacetext` 1 KB multi-hit x 20k | 121.88 ms | 17.19 ms | 7.1x |
+| `replacetext` 1 KB no-op miss x 50k | 267.19 ms | 10.94 ms | 24.4x |
+| `replacetext` 16 KB multi-hit x 1k | 84.38 ms | 9.38 ms | 9.0x |
+| `uppertext` 64B mixed x 200k | 70.31 ms | 26.56 ms | 2.6x |
+| `uppertext` 64B already upper x 200k | 56.25 ms | 20.31 ms | 2.8x |
+| `uppertext` 16 KB mixed x 5k | 307.81 ms | 4.69 ms | 65.7x |
+| `uppertext` 16 KB already upper x 10k | 431.25 ms | 3.13 ms | 138.0x |
+| `lowertext` 16 KB mixed x 5k | 214.06 ms | 4.69 ms | 45.7x |
+| `lowertext` 16 KB already lower x 10k | 396.88 ms | 3.13 ms | 127.0x |
 
 byond-re has a bpftrace script that times each rebuild, and it probes the same
 call (`0x2D52AD`). It has not been tried with this patch installed; do not run

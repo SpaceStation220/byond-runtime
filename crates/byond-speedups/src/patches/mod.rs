@@ -33,6 +33,8 @@ mod sight_cache;
 mod split_value_loads;
 mod string_rebuild;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
+mod text_ci;
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod turf_var_tail_insert;
 
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
@@ -60,6 +62,7 @@ pub fn install_all() -> Result<(), String> {
 		icon_blend::install(&ctx),
 		icon_color::install(&ctx),
 		icon_extract::install(&ctx),
+		text_ci::install(&ctx),
 	]
 	.into_iter()
 	.chain(map_send::install(&ctx))
@@ -107,6 +110,7 @@ pub fn summary() -> String {
 		icon_blend::summary(),
 		icon_color::summary(),
 		icon_extract::summary(),
+		text_ci::summary(),
 	]
 	.join(" ");
 	#[cfg(not(all(target_os = "linux", target_arch = "x86")))]

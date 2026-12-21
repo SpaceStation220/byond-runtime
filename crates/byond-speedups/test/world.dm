@@ -541,12 +541,13 @@
 	var/icon_blend = speedups_icon_blend()
 	var/icon_color = speedups_icon_color()
 	var/icon_extract = speedups_icon_extract()
+	var/text_ci = speedups_text_ci()
 
 	var/stats = call_ext(speedups_dll(), "byond_speedups_stats")()
 	world.log << "SPEEDUPS_TEST_MODE: [mode]"
 	world.log << "SPEEDUPS_TEST_STATS: [stats]"
 	world.log << "SPEEDUPS_TEST_LOOKUPS: [count] strings, [misses] not found again"
-	world.log << "SPEEDUPS_TEST_DIGEST: [speedups_digest()];[views];[turf_vars];[proc_names];[icons];[pathfind];[sight_cache];[overlay_batch];[icon_blend];[icon_color];[icon_extract]"
+	world.log << "SPEEDUPS_TEST_DIGEST: [speedups_digest()];[views];[turf_vars];[proc_names];[icons];[pathfind];[sight_cache];[overlay_batch];[icon_blend];[icon_color];[icon_extract];[text_ci]"
 
 	var/failures = 0
 	failures += speedups_expect(misses == 0, "[misses] of [count] strings were not found again")
@@ -643,6 +644,20 @@
 		failures += speedups_expect(speedups_stat(stats, "icon_extract_states_skipped") > 0, "icon_extract skipped 0 states")
 		failures += speedups_expect(speedups_stat(stats, "icon_extract_sorts_skipped") > 0, "icon_extract skipped 0 sorts")
 		failures += speedups_expect(speedups_stat(stats, "icon_extract_mismatches") == 0, "icon_extract disagreed with stock")
+		failures += speedups_expect(speedups_stat(stats, "text_ci_installed") == 1, "text_ci did not install")
+		failures += speedups_expect(speedups_stat(stats, "text_ci_find_hits") > 0, "text_ci had 0 find hits")
+		failures += speedups_expect(speedups_stat(stats, "text_ci_find_fallbacks") > 0, "text_ci had 0 find fallbacks")
+		failures += speedups_expect(speedups_stat(stats, "text_ci_replace_hits") > 0, "text_ci had 0 replace hits")
+		failures += speedups_expect(speedups_stat(stats, "text_ci_replace_noops") > 0, "text_ci had 0 replace noops")
+		failures += speedups_expect(speedups_stat(stats, "text_ci_replace_fallbacks") > 0, "text_ci had 0 replace fallbacks")
+		failures += speedups_expect(speedups_stat(stats, "text_ci_upper_hits") > 0, "text_ci had 0 upper hits")
+		failures += speedups_expect(speedups_stat(stats, "text_ci_upper_noops") > 0, "text_ci had 0 upper noops")
+		failures += speedups_expect(speedups_stat(stats, "text_ci_lower_hits") > 0, "text_ci had 0 lower hits")
+		failures += speedups_expect(speedups_stat(stats, "text_ci_lower_noops") > 0, "text_ci had 0 lower noops")
+		failures += speedups_expect(speedups_stat(stats, "text_ci_case_fallbacks") > 0, "text_ci had 0 case fallbacks")
+		failures += speedups_expect(speedups_stat(stats, "text_ci_mismatches") == 0, "text_ci disagreed with stock")
+		if(mode == "check")
+			failures += speedups_expect(speedups_stat(stats, "text_ci_checked") > 0, "text_ci checked 0 calls in check mode")
 	else
 		failures += speedups_expect(speedups_stat(stats, "icon_blend_installed") == 0, "icon_blend installed when off")
 		failures += speedups_expect(speedups_stat(stats, "icon_blend_icon_hits") == 0, "icon_blend counted icon hits when off")
@@ -655,6 +670,11 @@
 		failures += speedups_expect(speedups_stat(stats, "icon_extract_direct_hits") == 0, "icon_extract counted direct hits when off")
 		failures += speedups_expect(speedups_stat(stats, "icon_extract_lazy_head_hits") == 0, "icon_extract counted lazy_head hits when off")
 		failures += speedups_expect(speedups_stat(stats, "icon_extract_mat_new_hits") == 0, "icon_extract counted mat_new hits when off")
+		failures += speedups_expect(speedups_stat(stats, "text_ci_installed") == 0, "text_ci installed when off")
+		failures += speedups_expect(speedups_stat(stats, "text_ci_find_hits") == 0, "text_ci counted find hits when off")
+		failures += speedups_expect(speedups_stat(stats, "text_ci_replace_hits") == 0, "text_ci counted replace hits when off")
+		failures += speedups_expect(speedups_stat(stats, "text_ci_upper_hits") == 0, "text_ci counted upper hits when off")
+		failures += speedups_expect(speedups_stat(stats, "text_ci_lower_hits") == 0, "text_ci counted lower hits when off")
 	failures += speedups_turf_slots()
 	var/rebuilds = speedups_stat(stats, "rebuilds")
 	switch(mode)
@@ -1179,3 +1199,68 @@
 	rows += "dir=[length(icon_states(d_ext))]:[speedups_icon_pixels(d_ext)]"
 
 	return "icon_extract [length(rows)] [md5(jointext(rows, ","))]"
+
+/proc/speedups_replace_cb(matched)
+	return "\[[matched]\]"
+
+// Exercises `text_ci` across findtext, findtext_char, replacetext,
+// replacetext_char, uppertext, and lowertext: short/SSE2/AVX2/scratch lengths,
+// no-op fast paths, bounds edge cases, auto-case adjustment, text macros,
+// non-string inputs, UTF-8 fallbacks, Ex fallbacks, and proc callbacks.
+/proc/speedups_text_ci()
+	var/list/rows = list()
+	var/inf = speedups_infinity()
+	var/nan = inf - inf
+
+	// Long ASCII strings (> 64 bytes for AVX2/SSE2, > 512 bytes for scratch buffer)
+	var/chunk = "The quick Brown Fox jumps over 13 lazy Dogs! @`\[\]_0123456789 "
+	var/long_hay = "[chunk][chunk][chunk]TARGET_Needle_Here[chunk][chunk]"
+	var/big_upper = ""
+	var/big_lower = ""
+	for(var/i in 1 to 12)
+		big_upper += "ALPHA_BETA_GAMMA_0123456789_!@#$%^&*()_+-= "
+		big_lower += "alpha_beta_gamma_0123456789_!@#$%^&*()_+-= "
+	var/big_mixed = "[big_upper]z[big_lower]A"
+
+	// 1. findtext & findtext_char (ASCII fast path, 1-byte, 2-byte, multi-byte, miss, bounds)
+	rows += "f1=[findtext(long_hay, "target_needle_here")]"
+	rows += "f2=[findtext(long_hay, "Z")]"
+	rows += "f3=[findtext(long_hay, "@")]"
+	rows += "f4=[findtext(long_hay, "`")]"
+	rows += "f5=[findtext(long_hay, "jU")]"
+	rows += "f6=[findtext(long_hay, "nope_not_here")]"
+	rows += "f7=[findtext_char(long_hay, "TARGET_NEEDLE_HERE")]"
+	rows += "f_bounds=[findtext("Banana", "na", 1, 0)]/[findtext("Banana", "na", 1, 4)]/[findtext("Banana", "na", 4, 0)]/[findtext("Banana", "na", -3, 0)]/[findtext("Banana", "na", -50, 0)]/[findtext("Banana", "na", 1, -2)]/[findtext("Banana", "na", 1, -50)]/[findtext("Banana", "na", 0, 0)]/[findtext("Banana", "na", 5, 3)]/[findtext("Banana", "na", nan, 0)]/[findtext("Banana", "na", 1, nan)]"
+	rows += "f_null=[findtext(null, "a")]/[findtext("", "a")]/[findtext("abc", "")]/[findtext("abc", "", 2, 0)]"
+	rows += "f_macro=[findtext("\proper Hello", "hello")]"
+	// Fallbacks: findtextEx, UTF-8 haystack/needle
+	var/utf8_hay = "Café İstanbul ΑΒΓ"
+	rows += "f_fb=[findtextEx(long_hay, "TARGET_Needle_Here")]/[findtextEx(long_hay, "target_needle_here")]/[findtext(utf8_hay, "café")]/[findtext(utf8_hay, "i")]/[findtext_char(utf8_hay, "β")]"
+
+	// 2. replacetext & replacetext_char (hits, no-ops, auto-case, bounds, macros, UTF-8)
+	rows += "r1=[replacetext("foo Foo FOO FOo fOO", "foo", "bAr")]"
+	rows += "r2=[replacetext("FOO Foo foo", "Foo", "bar")]"
+	rows += "r3=[replacetext("A a B b", "a", "xyz")]"
+	rows += "r4=[replacetext("A a", "a", "x")]"
+	rows += "r5=[replacetext("A a", "a", "")]"
+	rows += "r6=[replacetext(long_hay, "target_needle_here", "REPLACED_OK")]"
+	rows += "r7=[replacetext(long_hay, "does_not_exist", "X")]"
+	rows += "r8=[replacetext_char("Banana", "NA", "zo", 1, 5)]"
+	rows += "r_bounds=[replacetext("Banana", "na", "X", 4, 0)]/[replacetext("Banana", "na", "X", 1, 4)]/[replacetext("Banana", "na", "X", -3, 0)]/[replacetext("Banana", "na", "X", 0, 0)]/[replacetext("Banana", "na", "X", 1, -2)]/[replacetext("Banana", "na", "X", nan, 0)]/[replacetext("Banana", "na", "X", 1, nan)]"
+	rows += "r_null=[isnull(replacetext(null, "a", "b"))]/[replacetext("", "a", "b") == ""]"
+	rows += "r_macro=[replacetext("\proper Hello", "hello", "world")]"
+	// UTF-8 haystack + ASCII needle (byte-indexed replacetext still takes non-UTF8 path!)
+	rows += "r_utf8hay=[replacetext(utf8_hay, "caf", "tea")]/[replacetext(utf8_hay, "i", "X")]"
+	// Fallbacks: replacetextEx, UTF-8 needle, empty needle, proc callback, non-string repl, utf8 char_mode
+	rows += "r_fb=[replacetextEx("Foo foo", "foo", "bar")]/[replacetext(utf8_hay, "café", "tea")]/[replacetext("ab", "", "-")]/[replacetext("aBa", "a", /proc/speedups_replace_cb)]/[replacetext("aBa", "a", 42)]/[replacetext_char(utf8_hay, "a", "Z", 2, 0)]"
+
+	// 3. uppertext & lowertext (short, long >512B, already-cased no-ops, empty, null, non-string, macros, UTF-8)
+	rows += "u_short=[uppertext("Hello World 123!@`")]/[uppertext("ALREADY UPPER 123!")]"
+	rows += "l_short=[lowertext("Hello World 123!@`")]/[lowertext("already lower 123!")]"
+	rows += "u_big=[md5(uppertext(big_upper))]/[md5(uppertext(big_mixed))]"
+	rows += "l_big=[md5(lowertext(big_lower))]/[md5(lowertext(big_mixed))]"
+	rows += "ul_edge=[uppertext("") == ""]/[lowertext("") == ""]/[isnull(uppertext(null))]/[isnull(lowertext(null))]/[uppertext(42)]/[lowertext(42)]"
+	rows += "ul_macro=[uppertext("\proper hello")]/[lowertext("\proper HELLO")]"
+	rows += "ul_utf8=[uppertext("wöw αβγ")]/[lowertext("WÖW ΑΒΓ")]"
+
+	return "text_ci [length(rows)] [md5(jointext(rows, ";"))]"

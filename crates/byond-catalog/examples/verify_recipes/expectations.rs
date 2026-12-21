@@ -8021,6 +8021,31 @@ pub const EXPECT_LINUX: &[Expect] = &[
 		kind: ExpectKind::Rva,
 		expected: &[(1687, 0x428F15)],
 	},
+	Expect {
+		name: "findtext_impl",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x3B39D0)],
+	},
+	Expect {
+		name: "findtext_dm_format_version",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x7FD4D4)],
+	},
+	Expect {
+		name: "replacetext_impl",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x3BC9E0)],
+	},
+	Expect {
+		name: "uppertext_site",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x3994AD)],
+	},
+	Expect {
+		name: "lowertext_site",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x39A024)],
+	},
 ];
 
 // RECORDER_CATALOG. Each primary shares its table with its altsig, so the two

@@ -30,6 +30,8 @@
 //!   `/icon/SwapColor`, and `/icon/SetIntensity` (`patches::icon_color`);
 //! - single-pass `extractIcon` and direct clone-and-extract for lazy and
 //!   materialized single-state icon copies (`patches::icon_extract`);
+//! - SIMD case-insensitive ASCII paths for `findtext`, `replacetext`,
+//!   `uppertext`, and `lowertext` (`patches::text_ci`);
 //! - not a speedup: a guard that stops a stale player connection from taking
 //!   over the hub connection's socket, which drops other players with a
 //!   sequence number error (`patches::hub_socket_guard`).

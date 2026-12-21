@@ -3512,6 +3512,73 @@ pub const SPEEDUPS_CATALOG: &[Recipe] = &[
 		hops: &[],
 		extract: Extract::Entry,
 	},
+	Recipe {
+		name: "findtext_impl",
+		versions: SPEEDUPS_RANGE,
+		// `Value *regparm(3) (Value *out, u32 hay_id, u32 needle_id, i32 start,
+		// i32 end, u8 case_sensitive, u8 char_mode)`, plain `ret`. Shared body
+		// of `findtext`, `findtextEx`, `findtext_char`, and `findtextEx_char`.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 57 89 CF 56 53 89 C3 83 EC 48 8B 44 24 64 8B 74 24 68 89 44 24 1C 52 E8 ?? ?? ?? \
+			 ?? 89 3C 24",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "findtext_dm_format_version",
+		versions: SPEEDUPS_RANGE,
+		// `world_dm_format_version` (`u32`) loaded at `findtext_impl + 0x46`.
+		anchor: Anchor::From("findtext_impl"),
+		hops: &[],
+		extract: Extract::AbsMem(OperandSelect::NthAbsMem(0)),
+	},
+	Recipe {
+		name: "replacetext_impl",
+		versions: SPEEDUPS_RANGE,
+		// `Value *regparm(3) (Value *out, u32 hay_id, u32 needle_id, u32
+		// repl_tag, u32 repl_data, i32 start, i32 end, u8 case_sensitive, u8
+		// char_mode)`, plain `ret`. Shared body of `replacetext`,
+		// `replacetextEx`, `replacetext_char`, and `replacetextEx_char`.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 89 E5 57 56 53 89 CB 81 EC C8 00 00 00 89 85 48 FF FF FF 8B 45 18 52 F3 0F 7E 45 \
+			 08 89 85 7C FF FF FF 88 85 6E FF FF",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "uppertext_site",
+		versions: SPEEDUPS_RANGE,
+		// Non-empty `UpperText` (`0x74`) body inside `exec_proc` (`0x3994AD`,
+		// 94 bytes): `strdup`, UTF-8 flag check (`je` to
+		// `utf8_to_upper_inplace` branch), then byte-by-byte
+		// `islower`+`toupper` loop.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"83 EC 0C 50 E8 ?? ?? ?? ?? 83 C4 10 80 7F 1C 02 89 85 48 FB FF FF 0F 84 36 79 00 00 \
+			 89 C6 0F B6 00 84 C0 0F 84 3A 79 00 00",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "lowertext_site",
+		versions: SPEEDUPS_RANGE,
+		// Non-empty `LowerText` (`0x75`) body inside `exec_proc` (`0x39A024`,
+		// 94 bytes): `strdup`, UTF-8 flag check (`je` to
+		// `utf8_to_lower_inplace` branch), then byte-by-byte
+		// `isupper`+`tolower` loop.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"83 EC 0C 50 E8 ?? ?? ?? ?? 83 C4 10 80 7F 1C 02 89 85 48 FB FF FF 0F 84 93 6A 00 00 \
+			 89 C6 0F B6 00 84 C0 0F 84 97 6A 00 00",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
 ];
 
 // These masks were derived on current Linux builds because auxtools' old Linux
