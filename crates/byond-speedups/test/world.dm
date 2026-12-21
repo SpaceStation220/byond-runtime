@@ -537,12 +537,13 @@
 	var/icons = speedups_icon_copies()
 	var/pathfind = speedups_pathfind()
 	var/sight_cache = speedups_sight_cache(mode)
+	var/overlay_batch = speedups_overlay_batch()
 
 	var/stats = call_ext(speedups_dll(), "byond_speedups_stats")()
 	world.log << "SPEEDUPS_TEST_MODE: [mode]"
 	world.log << "SPEEDUPS_TEST_STATS: [stats]"
 	world.log << "SPEEDUPS_TEST_LOOKUPS: [count] strings, [misses] not found again"
-	world.log << "SPEEDUPS_TEST_DIGEST: [speedups_digest()];[views];[turf_vars];[proc_names];[icons];[pathfind];[sight_cache]"
+	world.log << "SPEEDUPS_TEST_DIGEST: [speedups_digest()];[views];[turf_vars];[proc_names];[icons];[pathfind];[sight_cache];[overlay_batch]"
 
 	var/failures = 0
 	failures += speedups_expect(misses == 0, "[misses] of [count] strings were not found again")
@@ -609,6 +610,15 @@
 		failures += speedups_expect(speedups_stat(stats, "sight_cache_hits") == 0, "sight_cache counted hits when off")
 		failures += speedups_expect(speedups_stat(stats, "sight_cache_unseen_skipped") == 0, "sight_cache skipped unseen calls when off")
 		failures += speedups_expect(speedups_stat(stats, "sight_cache_scratch_reused") == 0, "sight_cache reused scratch when off")
+	if(mode != "off")
+		failures += speedups_expect(speedups_stat(stats, "overlay_batch_installed") == 1, "overlay_batch did not install")
+		failures += speedups_expect(speedups_stat(stats, "overlay_batch_add_hits") > 0, "overlay_batch had 0 add hits")
+		failures += speedups_expect(speedups_stat(stats, "overlay_batch_sub_hits") > 0, "overlay_batch had 0 sub hits")
+		failures += speedups_expect(speedups_stat(stats, "overlay_batch_fallbacks") > 0, "overlay_batch had 0 fallbacks")
+		failures += speedups_expect(speedups_stat(stats, "overlay_batch_mismatches") == 0, "overlay_batch disagreed with stock")
+	else
+		failures += speedups_expect(speedups_stat(stats, "overlay_batch_installed") == 0, "overlay_batch installed when off")
+		failures += speedups_expect(speedups_stat(stats, "overlay_batch_add_hits") == 0, "overlay_batch counted add hits when off")
 	failures += speedups_turf_slots()
 	var/rebuilds = speedups_stat(stats, "rebuilds")
 	switch(mode)
@@ -671,3 +681,138 @@
 			. += speedups_expect(speedups_stat(stats, key) > 0, "[key] is 0, so that path never ran")
 	else
 		. += speedups_expect(speedups_stat(stats, "procshare_checked") > 0, "no procshare lookup was checked")
+
+/proc/speedups_overlay_digest_list(list/L)
+	var/list/parts = list()
+	for(var/i in 1 to length(L))
+		var/mutable_appearance/M = L[i]
+		if(isnull(M))
+			parts += "null"
+		else
+			parts += "[M.icon_state]:[M.dir]:[M.layer]:[M.pixel_x]:[M.color]"
+	return jointext(parts, ",")
+
+/proc/speedups_overlay_batch()
+	var/list/out = list()
+	var/list/apps = list()
+	for(var/i in 1 to 20)
+		var/mutable_appearance/M = new()
+		M.icon = 'speedups.dmi'
+		M.icon_state = "s[(i % 3) + 1]"
+		M.layer = 4 + i * 0.01
+		M.pixel_x = (i % 5) - 2
+		if(i % 4 == 0)
+			M.dir = EAST
+		if(i % 5 == 0)
+			M.color = list(1,0,0, 0,0.8,0, 0,0,0.6)
+		apps += M.appearance
+
+	// Mix of tag 0x3A (appearance), plain image, cached/uncached MA, string, obj with dir, null
+	var/image/plain_img = image('speedups.dmi', icon_state = "s1")
+	var/mutable_appearance/uncached_ma = new()
+	uncached_ma.icon = 'speedups.dmi'
+	uncached_ma.icon_state = "s2"
+	uncached_ma.pixel_y = 3
+	var/obj/dir_obj = new()
+	dir_obj.icon = 'speedups.dmi'
+	dir_obj.icon_state = "s1"
+	dir_obj.dir = WEST
+
+	var/obj/O = new(locate(2, 2, 1))
+	O.icon = 'speedups.dmi'
+	O.color = list(0.9,0,0, 0,1,0, 0,0,0.9)
+	var/mob/M = new(locate(2, 3, 1))
+	M.icon = 'speedups.dmi'
+	var/turf/T = locate(3, 3, 1)
+	var/area/A = T.loc
+	var/image/I = image('speedups.dmi', loc = O, icon_state = "s1")
+
+	// Empty list no-op
+	O.overlays += list()
+	O.overlays -= list()
+	O.underlays += list()
+	O.underlays -= list()
+
+	// 20-item batch add + duplicates + mixed types across all 5 owner kinds
+	var/list/batch = apps.Copy()
+	batch += list(apps[1], apps[4], plain_img, uncached_ma, "s3", dir_obj, null)
+	O.overlays += batch
+	M.overlays += batch
+	T.overlays += batch
+	A.overlays += list(apps[1], apps[2], apps[4])
+	I.overlays += list(apps[1], apps[2], apps[3], apps[4])
+
+	O.underlays += batch
+	M.underlays += list(apps[1], apps[4], plain_img, apps[1])
+	T.underlays += list(apps[2], apps[4], apps[6])
+	A.underlays += list(apps[3], apps[4])
+	I.underlays += list(apps[1], apps[4], apps[5])
+
+	out += "add_o=[length(O.overlays)]/[length(O.underlays)]"
+	out += "o_ov=[md5(speedups_overlay_digest_list(O.overlays))]"
+	out += "o_un=[md5(speedups_overlay_digest_list(O.underlays))]"
+	out += "m_ov=[md5(speedups_overlay_digest_list(M.overlays))]"
+	out += "t_ov=[md5(speedups_overlay_digest_list(T.overlays))]"
+	out += "a_ov=[md5(speedups_overlay_digest_list(A.overlays))]"
+	out += "i_ov=[md5(speedups_overlay_digest_list(I.overlays))]"
+	out += "i_un=[md5(speedups_overlay_digest_list(I.underlays))]"
+
+	// Batch remove: duplicates, absent item, dir-normalized item, plain image, uncached MA, null
+	var/mutable_appearance/absent = new()
+	absent.icon = 'speedups.dmi'
+	absent.icon_state = "absent_state"
+	var/list/cut_list = list(apps[1], absent.appearance, apps[4], apps[1], plain_img, uncached_ma, dir_obj, null, apps[20])
+	O.overlays -= cut_list
+	O.underlays -= cut_list
+	M.overlays -= cut_list
+	M.underlays -= list(apps[1], apps[4], absent.appearance)
+	T.overlays -= cut_list
+	T.underlays -= list(apps[4])
+	A.overlays -= list(apps[4], apps[1])
+	A.underlays -= list(apps[3], apps[4])
+	I.overlays -= list(apps[2], apps[4])
+	I.underlays -= list(apps[1], apps[4], apps[5])
+
+	out += "sub_o=[length(O.overlays)]/[length(O.underlays)]"
+	out += "o_ov2=[md5(speedups_overlay_digest_list(O.overlays))]"
+	out += "o_un2=[md5(speedups_overlay_digest_list(O.underlays))]"
+	out += "m_un2=[md5(speedups_overlay_digest_list(M.underlays))]"
+	out += "i_un2=[length(I.underlays)]"
+
+	// Drain to empty via batch -=
+	var/list/rest = O.overlays.Copy()
+	O.overlays -= rest
+	out += "drain=[length(O.overlays)]"
+
+	// Fallback 1: non-/list rhs (other atom's overlays)
+	O.overlays += A.overlays
+	out += "fb_nonlist=[length(O.overlays)]"
+
+	// Fallback 2: uncached MA with pending filters (valid + invalid throwing bad filter)
+	var/mutable_appearance/filtered_ma = new()
+	filtered_ma.icon = 'speedups.dmi'
+	filtered_ma.icon_state = "s1"
+	filtered_ma.filters = filter(type = "blur", size = 1)
+	O.overlays += list(filtered_ma)
+	out += "fb_filter=[length(O.overlays)]"
+
+	var/caught_bad_filter = 0
+	var/mutable_appearance/bad_ma = new()
+	bad_ma.icon = 'speedups.dmi'
+	bad_ma.filters = list("not_a_valid_filter")
+	try
+		O.overlays += list(bad_ma)
+	catch(var/exception/E)
+		if(E)
+			caught_bad_filter = 1
+	out += "fb_throw=[caught_bad_filter]"
+
+	// Clean up test atoms
+	T.overlays = null
+	T.underlays = null
+	A.overlays = null
+	A.underlays = null
+	del(O)
+	del(M)
+	del(dir_obj)
+	return jointext(out, " ")

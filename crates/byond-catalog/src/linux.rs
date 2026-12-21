@@ -3352,6 +3352,111 @@ pub const SPEEDUPS_CATALOG: &[Recipe] = &[
 		hops: &[],
 		extract: Extract::Entry,
 	},
+	Recipe {
+		name: "list_subtract_all",
+		versions: SPEEDUPS_RANGE,
+		// `-` / `-=` with a container rhs (`eax` = lhs tag, `edx` = lhs data,
+		// stack = rhs Value; returns bool in `eax`). Distinguished from
+		// `list_intersect` by the `sub esp, 8; push 1; push 0; push 1`
+		// copy_list setup right after the `cmp al, 55h; jz` alist gate.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 57 56 89 D6 53 89 C3 83 EC ?? F3 0F 7E 44 24 ?? 88 44 24 ?? 66 0F 7E 04 24 0F B6 \
+			 0C 24 0F 29 44 24 ?? 66 0F 73 D0 20 66 0F 7E 44 24 ?? 38 C8 75 08 3C 55 0F 84 ?? ?? \
+			 ?? ?? 83 EC 08 6A 01 6A 00 6A 01 FF 74 24 ?? FF 74 24 ??",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "byond_miscs_len",
+		versions: SPEEDUPS_RANGE,
+		// Length of `byond_miscs`, operand 0 of `MISC_DEC_REF_SIG`.
+		anchor: Anchor::Signature(SignatureTreatment::NoOffset, MISC_DEC_REF_SIG),
+		hops: &[],
+		extract: Extract::AbsMem(OperandSelect::NthAbsMem(0)),
+	},
+	Recipe {
+		name: "value_get_appearance_id",
+		versions: SPEEDUPS_RANGE,
+		// `cdecl (u32 tag, u32 data) -> u32`: returns the appearance id of any
+		// atom, image, typepath, or appearance value (`0xFFFF` on miss).
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 89 E5 56 53 81 EC ?? ?? 00 00 F3 0F 7E 4D 08 66 0F 7E C8 3C 54 77 ?? 66 0F 6F C1 \
+			 0F B6 C0 66 0F 73 D0 20 66 0F 7E C3 FF 24 85",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "overlay_resolve_value",
+		versions: SPEEDUPS_RANGE,
+		// `cdecl (u32 tag, u32 data) -> u32`: turns an overlay/underlay element
+		// value into an appearance id, applying an obj/mob's `dir` override.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"56 53 83 EC ?? F3 0F 7E 44 24 ?? 0F 29 44 24 ?? 66 0F 7E C6 66 0F 73 D0 20 FF 74 24 \
+			 ?? 66 0F 7E C3 FF 74 24 ?? E8 ?? ?? ?? ?? 83 C4 10 89 C1",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "appearance_clear_dir_flag",
+		versions: SPEEDUPS_RANGE,
+		// `eax` = appearance id, `dl` = dir (0): interns a copy of the
+		// appearance with its dir and dir-override flag cleared (used when
+		// `(flags & 0x200) != 0 && (flags & 0x20000) == 0`).
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 89 E5 57 56 53 81 EC 0C 01 00 00 89 95 ?? ?? FF FF 8B 15 ?? ?? ?? ?? 3B 42 44 0F \
+			 83 ?? ?? 00 00 8B 52 40 83 EC 0C 8D 5D ?? 8B 14 82 B8 FF FF",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "misc_id_list_intern",
+		versions: SPEEDUPS_RANGE,
+		// `eax` = candidate `*mut MiscRecord` (12 bytes): interns a
+		// `byond_miscs` `u32` id array, returning its misc id (recycling
+		// candidate on hit).
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 BA FF FF FF FF 57 89 C7 56 53 83 EC ?? 89 44 24 ?? 8D 44 24 ?? 66 89 54 24 ?? 50 \
+			 8D 44 24 ?? 50 68 ?? ?? ?? ?? E8 ?? ?? ?? ?? 83 C4 10 85 C0",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "appearance_update_bounds",
+		versions: SPEEDUPS_RANGE,
+		// `cdecl (Appearance *candidate)`: recomputes `bounds_untransformed`,
+		// `bounds`, and `bounds_flags` bit 0 from the candidate's icon,
+		// maptext, overlays, and underlays.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 57 56 53 83 EC ?? 8B 5C 24 ?? 89 E0 6A 00 68 FF FF 00 00 53 50 E8 ?? ?? ?? ?? 8B \
+			 4C 24 ?? 89 8B D4 00 00 00 8B 54 24 ?? 89 93 D8 00 00 00",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "appearance_intern",
+		versions: SPEEDUPS_RANGE,
+		// `cdecl (AppearanceManager *mgr, Appearance *candidate) -> u32`: finds
+		// or inserts `candidate` in the intern tree and returns its id.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 89 E5 57 56 8D 85 ?? ?? FF FF 53 81 EC 10 01 00 00 8B 75 08 50 8D 7E 14 FF 75 0C \
+			 57 E8 ?? ?? ?? ?? 83 C4 10 80 BD ?? ?? FF FF 00 89 C3 74",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
 ];
 
 // These masks were derived on current Linux builds because auxtools' old Linux

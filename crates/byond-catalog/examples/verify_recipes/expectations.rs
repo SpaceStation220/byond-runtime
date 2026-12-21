@@ -7961,6 +7961,46 @@ pub const EXPECT_LINUX: &[Expect] = &[
 		kind: ExpectKind::Rva,
 		expected: &[(1687, 0x35157F)],
 	},
+	Expect {
+		name: "list_subtract_all",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x3CCAD0)],
+	},
+	Expect {
+		name: "byond_miscs_len",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x7F8054)],
+	},
+	Expect {
+		name: "value_get_appearance_id",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x315480)],
+	},
+	Expect {
+		name: "overlay_resolve_value",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x315960)],
+	},
+	Expect {
+		name: "appearance_clear_dir_flag",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x2DC690)],
+	},
+	Expect {
+		name: "misc_id_list_intern",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x308500)],
+	},
+	Expect {
+		name: "appearance_update_bounds",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x2DF680)],
+	},
+	Expect {
+		name: "appearance_intern",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x417B60)],
+	},
 ];
 
 // RECORDER_CATALOG. Each primary shares its table with its altsig, so the two

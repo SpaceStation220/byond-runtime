@@ -22,6 +22,8 @@
 //! - a per-turf and per-area sight-property cache behind `view()`, `oview()`,
 //!   `viewers()`, `oviewers()`, `hearers()`, `ohearers()`, and `dview()`
 //!   (`sight_cache`);
+//! - batched `overlays +=` / `-=` and `underlays +=` / `-=` list updates
+//!   (`overlay_batch`);
 //! - not a speedup: a guard that stops a stale player connection from taking
 //!   over the hub connection's socket, which drops other players with a
 //!   sequence number error (`hub_socket_guard`).
@@ -51,6 +53,8 @@ mod integer_truth_test;
 mod loc_list_index;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod map_send;
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
+mod overlay_batch;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod pathfind;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
@@ -91,6 +95,7 @@ fn install_all() -> Result<(), String> {
 		proc_name_lookup::install(),
 		pathfind::install(),
 		sight_cache::install(),
+		overlay_batch::install(),
 	]
 	.into_iter()
 	.chain(map_send::install())
@@ -130,7 +135,7 @@ fn byond_return(text: String) -> *const c_char {
 fn summary() -> String {
 	#[cfg(all(target_os = "linux", target_arch = "x86"))]
 	return format!(
-		"{} {} {} {} {} {} {} {} {} {} {} {}",
+		"{} {} {} {} {} {} {} {} {} {} {} {} {}",
 		string_rebuild::summary(),
 		split_value_loads::summary(),
 		integer_truth_test::summary(),
@@ -142,7 +147,8 @@ fn summary() -> String {
 		proc_name_lookup::summary(),
 		procshare::summary(),
 		pathfind::summary(),
-		sight_cache::summary()
+		sight_cache::summary(),
+		overlay_batch::summary()
 	);
 	#[cfg(not(all(target_os = "linux", target_arch = "x86")))]
 	string_rebuild::summary()

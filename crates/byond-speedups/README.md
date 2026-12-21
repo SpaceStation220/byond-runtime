@@ -24,6 +24,7 @@ DreamDaemon speed patches that have nothing to do with compiling procs, all on
   `step_to`, `get_step_to`, `get_steps_to`, and `walk_to`);
 - a per-turf and per-area sight-property cache behind `view()`, `oview()`, `viewers()`,
   `oviewers()`, `hearers()`, `ohearers()`, and `dview()` (`sight_cache`);
+- batched `overlays +=` / `-=` and `underlays +=` / `-=` list updates (`overlay_batch`);
 - not a speedup: a guard against innocent players being dropped with "Sequence number N
   expected but 42 received" (a rewrite of dmfast's `hubsock` that covers more sites).
 
@@ -628,7 +629,8 @@ tracy's zone times the cheaper rebuild.
 
 Anything else is an error, so a typo does not run as `on`. The five map
 switches, `BYOND_SPEEDUPS_LOC_LIST_INDEX`, `BYOND_SPEEDUPS_PROC_NAME_LOOKUP`,
-`BYOND_SPEEDUPS_PROCSHARE`, `BYOND_SPEEDUPS_PATHFIND`, and `BYOND_SPEEDUPS_SIGHT_CACHE` take the
+`BYOND_SPEEDUPS_PROCSHARE`, `BYOND_SPEEDUPS_PATHFIND`, `BYOND_SPEEDUPS_SIGHT_CACHE`, and
+`BYOND_SPEEDUPS_OVERLAY_BATCH` take the
 same three values. The other six take `on` (also unset) or `off`, with the same rule.
 
 `byond_speedups_stats` returns one line of `key=value` pairs: `rebuilds`,
@@ -674,7 +676,41 @@ have), `procshare_entries` (entries in BYOND's type tables now, read from every 
 `procshare_mismatched`. Then `pathfind` and its counters, followed by `sight_cache_mode`,
 `sight_cache_hits`, `sight_cache_refills`, `sight_cache_invalidations`, `sight_cache_filtered`,
 `sight_cache_resets`, `sight_cache_checked`, `sight_cache_mismatches`,
-`sight_cache_unseen_skipped`, and `sight_cache_scratch_reused`.
+`sight_cache_unseen_skipped`, and `sight_cache_scratch_reused`. Then `overlay_batch_mode`,
+`overlay_batch_installed`, `overlay_batch_add_hits`, `overlay_batch_add_items`,
+`overlay_batch_sub_hits`, `overlay_batch_sub_items`, `overlay_batch_fallbacks`, and
+`overlay_batch_mismatches`.
+
+## Batched overlay and underlay updates
+
+Stock `list_append_all` (`+=`) and `list_subtract_all` (`-=`) only have batch
+paths for `/list` and `/alist`. For overlay and underlay containers they copy
+the right-hand list and call `append_to_list` or `remove_from_list` once per
+element. Each single call copies and re-interns the `byond_miscs` id array,
+recursively recomputes appearance bounds over every overlay, interns a
+throwaway appearance, and calls `set_locs_appearance` - making `overlays +=
+list_of_k` quadratic in `k`.
+
+`overlay_batch` (`BYOND_SPEEDUPS_OVERLAY_BATCH`, 516.1687 Linux) detours both
+entry points. When the target is an overlay or underlay tag (`0x32..=0x39`,
+`0x40`, `0x41`) and the right-hand side is a plain `/list` whose elements can
+be resolved without raising a DM error (appearances, plain images, cached or
+list-free `/mutable_appearance`, atoms, strings, typepaths, icons, null), it
+resolves all elements up front, builds and interns the final `byond_miscs` id
+array once, recomputes bounds once, interns the final appearance once, and
+calls `set_locs_appearance` once. Any other target or element (such as a
+non-`/list` right-hand side, bad list id, or uncached `/mutable_appearance`
+with pending filters) tail-jumps to stock with no Rust frame on the stack.
+
+In `check` mode it computes the batched appearance id without mutating the
+owner, runs stock, and compares the resulting appearance ids. Measured on
+516.1687 Linux (`overlays += L; overlays -= L` pairs on an `/obj`):
+
+| List size | `off` (us/pair) | `on` (us/pair) | Speedup |
+|---:|---:|---:|---:|
+| 1 | 0.76 | 0.63 | 1.21x |
+| 4 | 2.80 | 0.70 | 4.00x |
+| 20 | 20.50 | 1.40 | 14.6x |
 
 byond-re has a bpftrace script that times each rebuild, and it probes the same
 call (`0x2D52AD`). It has not been tried with this patch installed; do not run
