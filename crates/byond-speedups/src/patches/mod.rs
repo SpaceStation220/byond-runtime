@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: MPL-2.0
+
+//! Patch registry: installs every enabled patch with one shared [`InstallCtx`],
+//! forwards world-reboot resets, and collects the `byond_speedups_stats` line.
+
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
+mod hub_socket_guard;
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
+mod icon_frame_share;
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
+mod integer_truth_test;
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
+mod loc_list_index;
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
+mod map_send;
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
+mod overlay_batch;
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
+mod pathfind;
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
+mod proc_name_lookup;
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
+mod procshare;
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
+mod sight_cache;
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
+mod split_value_loads;
+mod string_rebuild;
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
+mod turf_var_tail_insert;
+
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
+use crate::{byond, code::InstallCtx};
+
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
+pub fn install_all() -> Result<(), String> {
+	byond::init_game_thread();
+	let ctx = InstallCtx::new();
+	let errors: Vec<String> = [
+		string_rebuild::install(&ctx),
+		split_value_loads::install_refcount(&ctx),
+		split_value_loads::install_var_read(&ctx),
+		integer_truth_test::install(&ctx),
+		hub_socket_guard::install(&ctx),
+		loc_list_index::install(&ctx),
+		turf_var_tail_insert::install(&ctx),
+		icon_frame_share::install(&ctx),
+		// before proc_name_lookup, which leaves it the call it takes
+		procshare::install(&ctx),
+		proc_name_lookup::install(&ctx),
+		pathfind::install(&ctx),
+		sight_cache::install(&ctx),
+		overlay_batch::install(&ctx),
+	]
+	.into_iter()
+	.chain(map_send::install(&ctx))
+	.filter_map(Result::err)
+	.collect();
+	if errors.is_empty() {
+		Ok(())
+	} else {
+		Err(errors.join("; "))
+	}
+}
+
+#[cfg(not(all(target_os = "linux", target_arch = "x86")))]
+pub fn install_all() -> Result<(), String> {
+	Err("byond-speedups' patches only exist for 32-bit Linux".to_owned())
+}
+
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
+pub fn fast_entry(stock: usize) -> Option<usize> {
+	split_value_loads::fast_entry(stock)
+}
+
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
+pub fn on_reboot() {
+	sight_cache::on_reboot();
+	map_send::on_reboot();
+}
+
+pub fn summary() -> String {
+	#[cfg(all(target_os = "linux", target_arch = "x86"))]
+	return [
+		string_rebuild::summary(),
+		split_value_loads::summary(),
+		integer_truth_test::summary(),
+		map_send::summary(),
+		hub_socket_guard::summary(),
+		loc_list_index::summary(),
+		turf_var_tail_insert::summary(),
+		icon_frame_share::summary(),
+		proc_name_lookup::summary(),
+		procshare::summary(),
+		pathfind::summary(),
+		sight_cache::summary(),
+		overlay_batch::summary(),
+	]
+	.join(" ");
+	#[cfg(not(all(target_os = "linux", target_arch = "x86")))]
+	string_rebuild::summary()
+}

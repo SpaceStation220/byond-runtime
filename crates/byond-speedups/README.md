@@ -174,7 +174,7 @@ Seven patches that cut work out of `send_maps`. Each leaves BYOND's own code
 writing every message, so what a client gets should not change; that follows
 from reading the code, and no run compares the bytes sent. The first five are
 ported from dmfast 8.2.1 (BSD-3, notice kept in each source file); the last two
-are native fast paths, all in `src/map_send/`.
+are native fast paths, all in `src/patches/map_send/`.
 
 | Switch (`BYOND_SPEEDUPS_MAP_...`) | dmfast | What it changes |
 |---|---|---|
@@ -242,7 +242,7 @@ callback of the hub connection that is still connecting on that number. The hub 
 never hears that its connect finished, keeps the number at `link+0x530`, and later closes or
 kills it when it belongs to another player.
 
-`src/hub_socket_guard.rs` rewrites dmfast's `hubsock` (BSD-3, notice kept) as a detour and
+`src/patches/hub_socket_guard.rs` rewrites dmfast's `hubsock` (BSD-3, notice kept) as a detour and
 eight call redirects, with no hand-built bytes:
 
 - **A detour on `SocketLib::RegisterSocketCallback`.** When the number has a pending connect
@@ -280,7 +280,7 @@ anyway. Switch: `BYOND_SPEEDUPS_HUB_SOCKET_GUARD`, `on` (also unset) or `off`. d
 
 `view()`, `oview()`, `range()` and `orange()` build their result in a growing array, appending
 through `add_to_loc_list`. Before most appends BYOND scans the whole array for the value, so a
-list of N things costs N squared. `src/loc_list_index.rs`, ported from dmfast's `locidx` (BSD-3,
+list of N things costs N squared. `src/patches/loc_list_index/`, ported from dmfast's `locidx` (BSD-3,
 notice kept), keeps a hash set of the one array the game thread is building and answers those
 scans from it once the array holds 256 values. Below that, BYOND's own loop runs. Switch:
 `BYOND_SPEEDUPS_LOC_LIST_INDEX`, `on` (also unset), `check` or `off`. `check` also scans the
@@ -340,7 +340,7 @@ A bucket's chain holds the same x, y on every z-level. Stock links a new record 
 records made later in the round sit in front of the station's, and every `world.maxz++` rebuild
 reverses the chains. A lookup for an old record then walks past all the newer ones.
 
-`src/turf_var_tail_insert.rs`, ported from dmfast's `turfvar` (BSD-3, notice kept), rewrites the
+`src/patches/turf_var_tail_insert.rs`, ported from dmfast's `turfvar` (BSD-3, notice kept), rewrites the
 function's 23-byte search loop in place so it keeps the address of the link it is reading. A miss
 leaves it on the chain's null end, where the function's own insert code stores the new record, so
 records go in at the tail. No stub, nothing extra runs. Lookups still go by key and the heap census
@@ -365,7 +365,7 @@ the world's icon size (`new` plus `calloc`). A few instructions later the loop s
 holder is not the source frame's, drops it (`free`, `delete`), and takes the source's instead,
 adding one to its count.
 
-`src/icon_frame_share.rs`, ported from dmfast's `iconcopy` (BSD-3, notice kept), rewrites 35 bytes
+`src/patches/icon_frame_share.rs`, ported from dmfast's `iconcopy` (BSD-3, notice kept), rewrites 35 bytes
 of that loop in place: the constructor call and the holder compare become the same copy of the
 frame's `+14h..+1Ch` fields, byte for byte, and a short jump to the loop's own block that takes the
 source's holder. No call and no stub run. dmfast instead points the call at a function that builds
@@ -395,7 +395,7 @@ for the name in a map: an array of 12-byte entries sorted by
 the name's string id, each holding the proc ids that override it, their count and a flag byte. It
 is a binary search, and on a type with hundreds of procs most steps miss the CPU's cache.
 
-`src/proc_name_lookup.rs`, ported from dmfast's `procname` (BSD-3, notice kept), keeps a table of
+`src/patches/proc_name_lookup.rs`, ported from dmfast's `procname` (BSD-3, notice kept), keeps a table of
 4,096 slots of 2 bytes each. A slot holds the index where the last search for a (map, name) pair
 ended: where the name was found, or where it would be inserted. The index is a hint. Every lookup
 reads the array as it is now and believes the hint only when the neighbors prove it:
@@ -450,7 +450,7 @@ with its parent's whole table, so every table repeats every name its ancestors h
 that at about 460 MB on tgstation, of which the types' own names are about 2 MB, and measured about
 475 MB less memory with its `procshare` patch.
 
-`src/procshare.rs`, ported from dmfast's `procshare` (BSD-3, notice kept), keeps in each table
+`src/patches/procshare/`, ported from dmfast's `procshare` (BSD-3, notice kept), keeps in each table
 only the entries its parents would not answer the same. The one lookup that reads a type's table
 (the call after `get_type_proc_name_map`) walks up the parents until a table has the name. On the
 game thread the answer, a miss included, goes into a table of 16,384 slots keyed by table, name and
@@ -509,7 +509,7 @@ cell in the view rectangle on every call. Each call chases the turf slot, its ar
 and every direct mob and obj with its appearance to compute four bytes (`transparent`, `light`,
 `area_lit`, `infra`).
 
-`src/sight_cache.rs` detours `server_view_calc_read_props` and keeps an 8-byte lazy-dirty entry
+`src/patches/sight_cache/` detours `server_view_calc_read_props` and keeps an 8-byte lazy-dirty entry
 per map cell (local opacity, light, infra, and `area_id`) plus a 4-byte lazy-dirty entry per area:
 
 - **O(1) area updates:** changing an area's `opacity`, `luminosity`, or `infra_luminosity` dirties
@@ -530,7 +530,7 @@ per map cell (local opacity, light, infra, and `area_id`) plus a 4-byte lazy-dir
   `cell_flags` argument (`[esp+24]`) and returns immediately when clear. Stock walks the turf's obj
   and mob chains and discards every entry when that bit is clear.
 - **Wall-corner scratch buffer reuse in `view_calc_compute`:** redirects the wall-corner pass's
-  `operator new[]` (`+0xBDC`) and `operator delete[]` (`+0xF65`) to a thread-local `Vec<u8>` and
+  `operator new[]` (`+0xBDC`) and `operator delete[]` (`+0xF65`) to a reusable `Vec<u8>` and
   drops the second of two identical back-to-back `memset(ptr, 0, size)` calls (`+0xBF6`).
 
 Switch: `BYOND_SPEEDUPS_SIGHT_CACHE`, taking `on` (also unset), `check`, or `off`. In `check` mode

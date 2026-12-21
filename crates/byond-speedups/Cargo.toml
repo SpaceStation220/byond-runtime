@@ -23,5 +23,8 @@ region = "3"
 parking_lot = "0.12"
 rustc-hash = "2"
 
+[target.'cfg(all(target_os = "linux", target_arch = "x86"))'.dependencies]
+gnu2-tls = "0.1"
+
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 iced-x86 = { version = "1", default-features = false, features = ["std", "decoder", "instr_info"] }

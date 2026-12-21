@@ -7,13 +7,14 @@
 //! Lighting updates spent most of their time on that walk in a local profile;
 //! this tells how long the chains get on a real server.
 
-use crate::code::{self, resolve};
+use crate::{
+	byond::{NO_ID, read},
+	code::{self, resolve},
+};
 use byond_catalog::linux::{JIT_CATALOG, RECORDER_CATALOG, SPEEDUPS_CATALOG};
 use std::{sync::OnceLock, time::Instant};
 
 const BUCKETS: usize = 1024;
-/// Ends a chain, and marks a map cell with no turf.
-const NO_SLOT: u32 = 0xFFFF;
 /// Where a slot record keeps the next slot id in its chain.
 const NEXT: usize = 0x14;
 
@@ -47,12 +48,6 @@ fn find_globals() -> Result<Globals, String> {
 	})
 }
 
-/// # Safety
-/// `address` is readable and holds a `T`.
-unsafe fn read<T: Copy>(address: usize) -> T {
-	unsafe { (address as *const T).read_unaligned() }
-}
-
 /// One line of `key=value` pairs. Game thread only: BYOND changes these
 /// tables from there without a lock.
 pub fn probe() -> String {
@@ -72,7 +67,7 @@ fn measure() -> Result<String, String> {
 		let mut chains = [0u32; BUCKETS];
 		for (bucket, length) in chains.iter_mut().enumerate() {
 			let mut slot: u32 = read(globals.hash + 4 * bucket);
-			while slot != NO_SLOT {
+			while slot != NO_ID {
 				let record: usize = read(slot_table + 4 * slot as usize);
 				if record == 0 {
 					return Err(format!("bucket {bucket} links to empty slot {slot}"));
@@ -85,7 +80,7 @@ fn measure() -> Result<String, String> {
 		let cell_slots: usize = read(globals.cell_slots);
 		let mut used: Vec<u32> = (0..cells as usize)
 			.map(|cell| read::<u32>(cell_slots + 4 * cell))
-			.filter(|&slot| slot != NO_SLOT)
+			.filter(|&slot| slot != NO_ID)
 			.collect();
 		used.sort_unstable();
 		used.dedup();
