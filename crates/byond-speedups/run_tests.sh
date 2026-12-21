@@ -103,6 +103,7 @@ for mode in $MODES; do
 	export BYOND_SPEEDUPS_PATHFIND="$mode"
 	export BYOND_SPEEDUPS_SIGHT_CACHE="$mode"
 	export BYOND_SPEEDUPS_OVERLAY_BATCH="$mode"
+	export BYOND_SPEEDUPS_ICON_BLEND="$mode"
 	# the world reboots once and finds this to know it is the second boot
 	rm -f speedups_reboot.txt
 	OUT="$(mktemp)"

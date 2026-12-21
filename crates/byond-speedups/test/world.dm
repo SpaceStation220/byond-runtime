@@ -538,12 +538,13 @@
 	var/pathfind = speedups_pathfind()
 	var/sight_cache = speedups_sight_cache(mode)
 	var/overlay_batch = speedups_overlay_batch()
+	var/icon_blend = speedups_icon_blend()
 
 	var/stats = call_ext(speedups_dll(), "byond_speedups_stats")()
 	world.log << "SPEEDUPS_TEST_MODE: [mode]"
 	world.log << "SPEEDUPS_TEST_STATS: [stats]"
 	world.log << "SPEEDUPS_TEST_LOOKUPS: [count] strings, [misses] not found again"
-	world.log << "SPEEDUPS_TEST_DIGEST: [speedups_digest()];[views];[turf_vars];[proc_names];[icons];[pathfind];[sight_cache];[overlay_batch]"
+	world.log << "SPEEDUPS_TEST_DIGEST: [speedups_digest()];[views];[turf_vars];[proc_names];[icons];[pathfind];[sight_cache];[overlay_batch];[icon_blend]"
 
 	var/failures = 0
 	failures += speedups_expect(misses == 0, "[misses] of [count] strings were not found again")
@@ -619,6 +620,17 @@
 	else
 		failures += speedups_expect(speedups_stat(stats, "overlay_batch_installed") == 0, "overlay_batch installed when off")
 		failures += speedups_expect(speedups_stat(stats, "overlay_batch_add_hits") == 0, "overlay_batch counted add hits when off")
+	if(mode != "off")
+		failures += speedups_expect(speedups_stat(stats, "icon_blend_installed") == 1, "icon_blend did not install")
+		failures += speedups_expect(speedups_stat(stats, "icon_blend_icon_hits") > 0, "icon_blend had 0 icon hits")
+		failures += speedups_expect(speedups_stat(stats, "icon_blend_col_hits") > 0, "icon_blend had 0 col hits")
+		failures += speedups_expect(speedups_stat(stats, "icon_blend_sorts_skipped") > 0, "icon_blend skipped 0 sorts")
+		failures += speedups_expect(speedups_stat(stats, "icon_blend_clones_skipped") > 0, "icon_blend skipped 0 shared clones")
+		failures += speedups_expect(speedups_stat(stats, "icon_blend_mismatches") == 0, "icon_blend disagreed with stock")
+	else
+		failures += speedups_expect(speedups_stat(stats, "icon_blend_installed") == 0, "icon_blend installed when off")
+		failures += speedups_expect(speedups_stat(stats, "icon_blend_icon_hits") == 0, "icon_blend counted icon hits when off")
+		failures += speedups_expect(speedups_stat(stats, "icon_blend_col_hits") == 0, "icon_blend counted col hits when off")
 	failures += speedups_turf_slots()
 	var/rebuilds = speedups_stat(stats, "rebuilds")
 	switch(mode)
@@ -816,3 +828,106 @@
 	del(M)
 	del(dir_obj)
 	return jointext(out, " ")
+
+// /icon/Blend: exercises every icon-icon mode (add, subtract, multiply, or,
+// and, overlay, underlay), every icon-color mode across opaque, translucent
+// and transparent alphas, multi-state matching (> 8 states so the hash index
+// runs) with exact, empty-name and default fallbacks, dir/frame expansion,
+// shifted clipping, self-blend aliasing, and shared-frame transparent-source
+// clone skipping.
+/proc/speedups_icon_blend()
+	var/list/rows = list()
+	var/list/modes = list(ICON_ADD, ICON_SUBTRACT, ICON_MULTIPLY, ICON_OR, ICON_AND, ICON_OVERLAY, ICON_UNDERLAY)
+
+	// Base 32x32 frame with transparent, translucent, and opaque regions
+	var/icon/dst_base = new('speedups.dmi', "base")
+	dst_base.DrawBox("#00000000", 1, 1, 32, 32)
+	dst_base.DrawBox("#c04020ff", 2, 2, 18, 18)
+	dst_base.DrawBox("#3080e080", 10, 10, 26, 26)
+	dst_base.DrawBox("#ff00ff01", 20, 2, 30, 12)
+	dst_base.GetPixel(1, 1)
+
+	var/icon/src_base = new('speedups.dmi', "base")
+	src_base.DrawBox("#00000000", 1, 1, 32, 32)
+	src_base.DrawBox("#40c080ff", 6, 6, 16, 16)
+	src_base.DrawBox("#e05010a0", 12, 12, 28, 28)
+	src_base.DrawBox("#102030fe", 22, 4, 31, 14)
+	src_base.GetPixel(1, 1)
+
+	// All 7 icon-icon modes at (1, 1) and shifted (+5, -4) and (-7, +6)
+	for(var/m in modes)
+		var/icon/a = new(dst_base)
+		a.GetPixel(1, 1)
+		a.Blend(src_base, m)
+		rows += "ii_[m]=[speedups_icon_pixels(a)]"
+
+		var/icon/b = new(dst_base)
+		b.GetPixel(1, 1)
+		b.Blend(src_base, m, 5, -4)
+		rows += "iis1_[m]=[speedups_icon_pixels(b)]"
+
+		var/icon/c = new(dst_base)
+		c.GetPixel(1, 1)
+		c.Blend(src_base, m, -7, 6)
+		rows += "iis2_[m]=[speedups_icon_pixels(c)]"
+
+	// Out-of-bounds shift (no overlap)
+	var/icon/oob = new(dst_base)
+	oob.GetPixel(1, 1)
+	oob.Blend(src_base, ICON_OVERLAY, 40, 40)
+	oob.Blend(src_base, ICON_OVERLAY, -40, -40)
+	rows += "oob=[speedups_icon_pixels(oob)]"
+
+	// Self-blend with non-zero shift (aliasing order test)
+	var/icon/self_i = new(dst_base)
+	self_i.GetPixel(1, 1)
+	self_i.Blend(self_i, ICON_OVERLAY, 3, -2)
+	rows += "self=[speedups_icon_pixels(self_i)]"
+
+	// Shared-frame dst with all-transparent src (triggers CLONES_SKIPPED;
+	// 20 DrawBox ops overflow the 255-byte DDMI buffer so `shared_owner`
+	// materializes and `new(shared_owner)` shares its PixBits at refcount 2)
+	var/icon/empty_src = new('speedups.dmi', "base")
+	empty_src.DrawBox("#00000000", 1, 1, 32, 32)
+	empty_src.GetPixel(1, 1)
+	var/icon/shared_owner = new('speedups.dmi', "base")
+	for(var/k in 1 to 20)
+		shared_owner.DrawBox("#112233ff", 1, 1, k, k)
+	var/icon/shared_copy = new(shared_owner)
+	shared_copy.Blend(empty_src, ICON_OVERLAY)
+	rows += "skipclone=[speedups_icon_pixels(shared_copy)]"
+
+	// All 6 icon-color modes across opaque, semi-transparent, zero-alpha, and no-op colors
+	var/list/col_modes = list(ICON_ADD, ICON_SUBTRACT, ICON_OR, ICON_MULTIPLY, ICON_OVERLAY, ICON_UNDERLAY)
+	var/list/colors = list("#8040c0ff", "#8040c07f", "#8040c000", "#ffffffff", "#000000ff")
+	for(var/m in col_modes)
+		for(var/col in colors)
+			var/icon/ci = new(dst_base)
+			ci.GetPixel(1, 1)
+			ci.Blend(col, m)
+			rows += "ic_[m]_[col]=[speedups_icon_pixels(ci)]"
+
+	// Multi-state (> 8 states) with matching states, empty-state fallback, dir & frame expansion
+	var/list/dirs = list(SOUTH, NORTH, EAST, WEST)
+	var/icon/multi_dst = new('speedups.dmi')
+	var/icon/multi_src = new('speedups.dmi')
+	for(var/s in 1 to 12)
+		var/icon/fd = new(dst_base)
+		fd.DrawBox(rgb(s * 20, 40, 120, 200), s, 2, s + 10, 20)
+		multi_dst.Insert(fd, "st_[s]", SOUTH, 1)
+		for(var/d in dirs)
+			for(var/f in 1 to 2)
+				var/icon/fs = new(src_base)
+				fs.DrawBox(rgb(40, s * 18, d * 15 + f * 30, 180), 4, f * 3, 22, 24)
+				multi_src.Insert(fs, "st_[s]", d, f)
+	// Extra unmatched state in dst to test empty-name/default fallback
+	var/icon/unmatched = new(dst_base)
+	multi_dst.Insert(unmatched, "only_in_dst", SOUTH, 1)
+	multi_dst.GetPixel(1, 1)
+	multi_src.GetPixel(1, 1)
+	multi_dst.Blend(multi_src, ICON_OVERLAY)
+	for(var/st in list("st_1", "st_7", "st_12", "only_in_dst"))
+		for(var/d in list(SOUTH, EAST))
+			rows += "ms_[st]_[d]=[speedups_icon_pixels(icon(multi_dst, st, d, 2))]"
+
+	return "icon_blend [length(rows)] [md5(jointext(rows, ","))]"

@@ -25,6 +25,7 @@ DreamDaemon speed patches that have nothing to do with compiling procs, all on
 - a per-turf and per-area sight-property cache behind `view()`, `oview()`, `viewers()`,
   `oviewers()`, `hearers()`, `ohearers()`, and `dview()` (`sight_cache`);
 - batched `overlays +=` / `-=` and `underlays +=` / `-=` list updates (`overlay_batch`);
+- SIMD pixel blending and indexed state matching for `/icon/Blend` (`icon_blend`);
 - not a speedup: a guard against innocent players being dropped with "Sequence number N
   expected but 42 received" (a rewrite of dmfast's `hubsock` that covers more sites).
 
@@ -634,8 +635,8 @@ tracy's zone times the cheaper rebuild.
 
 Anything else is an error, so a typo does not run as `on`. The five map
 switches, `BYOND_SPEEDUPS_LOC_LIST_INDEX`, `BYOND_SPEEDUPS_PROC_NAME_LOOKUP`,
-`BYOND_SPEEDUPS_PROCSHARE`, `BYOND_SPEEDUPS_PATHFIND`, `BYOND_SPEEDUPS_SIGHT_CACHE`, and
-`BYOND_SPEEDUPS_OVERLAY_BATCH` take the
+`BYOND_SPEEDUPS_PROCSHARE`, `BYOND_SPEEDUPS_PATHFIND`, `BYOND_SPEEDUPS_SIGHT_CACHE`,
+`BYOND_SPEEDUPS_OVERLAY_BATCH`, and `BYOND_SPEEDUPS_ICON_BLEND` take the
 same three values. The other six take `on` (also unset) or `off`, with the same rule.
 
 `byond_speedups_stats` returns one line of `key=value` pairs: `rebuilds`,
@@ -687,7 +688,10 @@ have), `procshare_entries` (entries in BYOND's type tables now, read from every 
 `sight_cache_unseen_skipped`, and `sight_cache_scratch_reused`. Then `overlay_batch_mode`,
 `overlay_batch_installed`, `overlay_batch_add_hits`, `overlay_batch_add_items`,
 `overlay_batch_sub_hits`, `overlay_batch_sub_items`, `overlay_batch_fallbacks`, and
-`overlay_batch_mismatches`.
+`overlay_batch_mismatches`. Then `icon_blend_mode`, `icon_blend_installed`,
+`icon_blend_icon_hits`, `icon_blend_col_hits`, `icon_blend_frames`,
+`icon_blend_sorts_skipped`, `icon_blend_clones_skipped`, `icon_blend_fallbacks`, and
+`icon_blend_mismatches`.
 
 ## Batched overlay and underlay updates
 
@@ -719,6 +723,57 @@ owner, runs stock, and compares the resulting appearance ids. Measured on
 | 1 | 0.76 | 0.63 | 1.21x |
 | 4 | 2.80 | 0.70 | 4.00x |
 | 20 | 20.50 | 1.40 | 14.6x |
+
+## Icon blending
+
+Stock `/icon/Blend` pixel work goes through 13 exported C++ functions: seven
+icon-on-icon wrappers (`addIconIcon`, `subIconIcon`, `multIconIcon`,
+`orIconIcon`, `andIconIcon`, `overlayIconIcon`, `underlayIconIcon`, all
+calling `sub_565860`) and six icon-on-color functions (`addIconCol`,
+`subIconCol`, `orIconCol`, `multIconCol`, `overlayIconCol`, `underlayIconCol`).
+In stock 516.1687 Linux:
+
+- `sub_565860` scans every source `DMGraphic` for each destination `DMGraphic`
+  and calls `DMGraphic::sort` on every source graphic inside that inner loop
+  (O(N * M) sorts and `strcmp`s across multi-state icons).
+- `sub_565860` calls `PixBitsShared::Clone` before checking clip bounds or
+  whether a source rect is all transparent.
+- All six icon-icon kernels and `multIconCol`/`overlayIconCol`/`underlayIconCol`
+  run scalar one-pixel-at-a-time loops through a 64 KB lookup table
+  (`byte_7FDE20`), while `addIconCol`/`subIconCol`/`orIconCol` expand 16 pixels
+  into scalar byte stores.
+
+`icon_blend` (`BYOND_SPEEDUPS_ICON_BLEND`, 516.1687 Linux) detours all 13
+exported entry points:
+
+- skips `DMGraphic::sort` when a graphic's frames are already in canonical
+  `(frame, dir)` order;
+- indexes multi-state source icons (> 8 states, > 1 destination state) in a
+  hash map matching BYOND's exact priority (first exact `(movement, name)`,
+  else last empty name with matching movement flag, else `src.graphics[0]`);
+- delays `PixBitsShared::Clone` until after clipping, and skips cloning a
+  shared frame (`refcount > 1`) on `ICON_OVERLAY`/`ICON_UNDERLAY`/`ICON_OR`
+  when the overlapping source rect has all-zero alpha;
+- runs native-width SIMD via `fearless_simd` (SSE2 / SSE4.2 / AVX2 / AVX-512)
+  using integer `((a * b + 128) + ((a * b + 128) >> 8)) >> 8`, which matches
+  BYOND's `InitAlphaTable` for all 65,536 byte pairs, with fast transparent and
+  binary-alpha paths. Shifted self-blends (`dst == src` with `x != 1 || y != 1`)
+  stay scalar in left-to-right row order to preserve aliasing semantics;
+  `size_only` calls fall back to stock.
+
+In `check` mode it clones the destination `DMIcon` with BYOND's copy
+constructor, runs both our implementation and stock, and compares return values,
+frame metadata, and every pixel byte. Measured on 516.1687 Linux (all other
+patches `off`, 32x32 frames):
+
+| Workload | `off` | `on` | Speedup |
+|---|---:|---:|---:|
+| 20k x 1-state `ICON_OVERLAY` (binary alpha, incl. DM loop) | 31.25 ms | 22.66 ms | 1.38x |
+| 20k x 1-state `ICON_OVERLAY` (translucent alpha, incl. DM loop) | 58.59 ms | 32.03 ms | 1.83x |
+| 100 x 100-state 4-dir `ICON_OVERLAY` (400 frames) | 61.72 ms | 17.97 ms | 3.43x |
+| 100 x 100-state 4-dir `Blend(color, ICON_MULTIPLY)` | 38.28 ms | 7.03 ms | 5.45x |
+| 100 x 100-state 4-dir `Blend(color, ICON_OVERLAY)` | 145.31 ms | 14.06 ms | 10.3x |
+| 100 x 100-state 4-dir `Blend(color, ICON_ADD)` | 88.28 ms | 3.13 ms | 28.2x |
 
 byond-re has a bpftrace script that times each rebuild, and it probes the same
 call (`0x2D52AD`). It has not been tried with this patch installed; do not run

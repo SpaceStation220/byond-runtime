@@ -6,6 +6,8 @@
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod hub_socket_guard;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
+mod icon_blend;
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod icon_frame_share;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod integer_truth_test;
@@ -51,6 +53,7 @@ pub fn install_all() -> Result<(), String> {
 		pathfind::install(&ctx),
 		sight_cache::install(&ctx),
 		overlay_batch::install(&ctx),
+		icon_blend::install(&ctx),
 	]
 	.into_iter()
 	.chain(map_send::install(&ctx))
@@ -95,6 +98,7 @@ pub fn summary() -> String {
 		pathfind::summary(),
 		sight_cache::summary(),
 		overlay_batch::summary(),
+		icon_blend::summary(),
 	]
 	.join(" ");
 	#[cfg(not(all(target_os = "linux", target_arch = "x86")))]
