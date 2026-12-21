@@ -26,6 +26,8 @@
 //!   (`patches::overlay_batch`);
 //! - SIMD pixel blending and indexed state matching for `/icon/Blend`
 //!   (`patches::icon_blend`);
+//! - SIMD pixel transforms and lazy clone skipping for `/icon/MapColors`,
+//!   `/icon/SwapColor`, and `/icon/SetIntensity` (`patches::icon_color`);
 //! - single-pass `extractIcon` and direct clone-and-extract for lazy and
 //!   materialized single-state icon copies (`patches::icon_extract`);
 //! - not a speedup: a guard that stops a stale player connection from taking

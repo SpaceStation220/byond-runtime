@@ -180,7 +180,7 @@ pub fn summary() -> String {
 	)
 }
 
-unsafe fn icons_equal(a: *const DmIcon, b: *const DmIcon) -> bool {
+pub(super) unsafe fn icons_equal(a: *const DmIcon, b: *const DmIcon) -> bool {
 	// SAFETY: callers pass live DMIcon pointers produced by BYOND or our hook.
 	unsafe {
 		let a = &*a;

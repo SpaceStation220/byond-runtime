@@ -539,13 +539,14 @@
 	var/sight_cache = speedups_sight_cache(mode)
 	var/overlay_batch = speedups_overlay_batch()
 	var/icon_blend = speedups_icon_blend()
+	var/icon_color = speedups_icon_color()
 	var/icon_extract = speedups_icon_extract()
 
 	var/stats = call_ext(speedups_dll(), "byond_speedups_stats")()
 	world.log << "SPEEDUPS_TEST_MODE: [mode]"
 	world.log << "SPEEDUPS_TEST_STATS: [stats]"
 	world.log << "SPEEDUPS_TEST_LOOKUPS: [count] strings, [misses] not found again"
-	world.log << "SPEEDUPS_TEST_DIGEST: [speedups_digest()];[views];[turf_vars];[proc_names];[icons];[pathfind];[sight_cache];[overlay_batch];[icon_blend];[icon_extract]"
+	world.log << "SPEEDUPS_TEST_DIGEST: [speedups_digest()];[views];[turf_vars];[proc_names];[icons];[pathfind];[sight_cache];[overlay_batch];[icon_blend];[icon_color];[icon_extract]"
 
 	var/failures = 0
 	failures += speedups_expect(misses == 0, "[misses] of [count] strings were not found again")
@@ -628,6 +629,12 @@
 		failures += speedups_expect(speedups_stat(stats, "icon_blend_sorts_skipped") > 0, "icon_blend skipped 0 sorts")
 		failures += speedups_expect(speedups_stat(stats, "icon_blend_clones_skipped") > 0, "icon_blend skipped 0 shared clones")
 		failures += speedups_expect(speedups_stat(stats, "icon_blend_mismatches") == 0, "icon_blend disagreed with stock")
+		failures += speedups_expect(speedups_stat(stats, "icon_color_installed") == 1, "icon_color did not install")
+		failures += speedups_expect(speedups_stat(stats, "icon_color_map_hits") > 0, "icon_color had 0 map hits")
+		failures += speedups_expect(speedups_stat(stats, "icon_color_swap_hits") > 0, "icon_color had 0 swap hits")
+		failures += speedups_expect(speedups_stat(stats, "icon_color_intensity_hits") > 0, "icon_color had 0 intensity hits")
+		failures += speedups_expect(speedups_stat(stats, "icon_color_clones_skipped") > 0, "icon_color skipped 0 shared clones")
+		failures += speedups_expect(speedups_stat(stats, "icon_color_mismatches") == 0, "icon_color disagreed with stock")
 		failures += speedups_expect(speedups_stat(stats, "icon_extract_installed") == 1, "icon_extract did not install")
 		failures += speedups_expect(speedups_stat(stats, "icon_extract_direct_hits") > 0, "icon_extract had 0 direct hits")
 		failures += speedups_expect(speedups_stat(stats, "icon_extract_lazy_head_hits") > 0, "icon_extract had 0 lazy_head hits")
@@ -640,6 +647,10 @@
 		failures += speedups_expect(speedups_stat(stats, "icon_blend_installed") == 0, "icon_blend installed when off")
 		failures += speedups_expect(speedups_stat(stats, "icon_blend_icon_hits") == 0, "icon_blend counted icon hits when off")
 		failures += speedups_expect(speedups_stat(stats, "icon_blend_col_hits") == 0, "icon_blend counted col hits when off")
+		failures += speedups_expect(speedups_stat(stats, "icon_color_installed") == 0, "icon_color installed when off")
+		failures += speedups_expect(speedups_stat(stats, "icon_color_map_hits") == 0, "icon_color counted map hits when off")
+		failures += speedups_expect(speedups_stat(stats, "icon_color_swap_hits") == 0, "icon_color counted swap hits when off")
+		failures += speedups_expect(speedups_stat(stats, "icon_color_intensity_hits") == 0, "icon_color counted intensity hits when off")
 		failures += speedups_expect(speedups_stat(stats, "icon_extract_installed") == 0, "icon_extract installed when off")
 		failures += speedups_expect(speedups_stat(stats, "icon_extract_direct_hits") == 0, "icon_extract counted direct hits when off")
 		failures += speedups_expect(speedups_stat(stats, "icon_extract_lazy_head_hits") == 0, "icon_extract counted lazy_head hits when off")
@@ -944,6 +955,152 @@
 			rows += "ms_[st]_[d]=[speedups_icon_pixels(icon(multi_dst, st, d, 2))]"
 
 	return "icon_blend [length(rows)] [md5(jointext(rows, ","))]"
+
+// /icon/MapColors, /icon/SwapColor, and /icon/SetIntensity across 12-float RGB
+// and 20-float RGBA matrices, RGBA/RGB/transparent swaps, uniform and
+// per-channel intensity (including the 0.01 SSE2-vs-x87 boundary), small
+// cropped frames (< 17 pixels), lazy op-buffer replay, and shared-frame clone
+// skipping.
+/proc/speedups_icon_color()
+	var/list/rows = list()
+
+	var/icon/base = new('speedups.dmi', "base")
+	base.DrawBox("#00000000", 1, 1, 32, 32)
+	base.DrawBox("#323232ff", 1, 1, 32, 32)
+	base.DrawBox("#c04020ff", 2, 2, 16, 16)
+	base.DrawBox("#3080e080", 10, 10, 26, 26)
+	base.DrawBox("#3080e0ff", 18, 2, 28, 12)
+	base.DrawBox("#00000000", 28, 28, 32, 32)
+	base.GetPixel(1, 1)
+
+	// Small (< 17 px) frame to cover the scalar-only path too
+	var/icon/tiny = new(base)
+	tiny.Crop(1, 1, 3, 3)
+	tiny.GetPixel(1, 1)
+
+	// Materialized shared owner (overflow 255-byte op buffer so `new(shared)`
+	// shares PixBits at refcount 2)
+	var/icon/shared = new('speedups.dmi', "base")
+	for(var/k in 1 to 20)
+		shared.DrawBox("#3080e0ff", 1, 1, k, k)
+
+	// 1. /icon/MapColors: 12-float RGB (grayscale, negative+offset, 0.01 boundary)
+	var/icon/m12_gray = new(base)
+	m12_gray.GetPixel(1, 1)
+	m12_gray.MapColors(0.3, 0.3, 0.3, 0.59, 0.59, 0.59, 0.11, 0.11, 0.11, 0, 0, 0)
+	rows += "m12_gray=[speedups_icon_pixels(m12_gray)]"
+
+	var/icon/m12_neg = new(base)
+	m12_neg.GetPixel(1, 1)
+	m12_neg.MapColors(-1, 0.1, 0, 0.2, -0.5, 0.3, 0, 0.4, -0.8, 1, -0.1, 0.5)
+	rows += "m12_neg=[speedups_icon_pixels(m12_neg)]"
+
+	var/icon/m12_b = new(base)
+	m12_b.GetPixel(1, 1)
+	m12_b.MapColors(0.01, 0, 0, 0, 0.01, 0, 0, 0, 0.01, 0, 0, 0)
+	rows += "m12_b=[speedups_icon_pixels(m12_b)]"
+
+	var/icon/m12_tiny = new(tiny)
+	m12_tiny.GetPixel(1, 1)
+	m12_tiny.MapColors(0.3, 0.3, 0.3, 0.59, 0.59, 0.59, 0.11, 0.11, 0.11, 0.05, -0.05, 0.1)
+	rows += "m12_tiny=[speedups_icon_pixels(m12_tiny)]"
+
+	// Lazy MapColors replay via opcode 0x4A
+	var/icon/m12_lazy = new('speedups.dmi', "base")
+	m12_lazy.MapColors(0.393, 0.349, 0.272, 0.769, 0.686, 0.534, 0.189, 0.168, 0.131, 0, 0, 0)
+	rows += "m12_lazy=[speedups_icon_pixels(m12_lazy)]"
+
+	// 2. /icon/MapColors: 20-float RGBA (alpha-identity, general RGBA, identity no-op)
+	var/icon/m20_a1 = new(base)
+	m20_a1.GetPixel(1, 1)
+	m20_a1.MapColors(0.3, 0.3, 0.3, 0, 0.59, 0.59, 0.59, 0, 0.11, 0.11, 0.11, 0, 0, 0, 0, 1, 0, 0, 0, 0)
+	rows += "m20_a1=[speedups_icon_pixels(m20_a1)]"
+
+	var/icon/m20_full = new(base)
+	m20_full.GetPixel(1, 1)
+	m20_full.MapColors(0.8, 0.1, 0.05, 0.2, 0.05, 0.7, 0.1, -0.1, 0.1, 0.05, 0.9, 0.3, 0.25, -0.25, 0.5, 0.6, 0.1, -0.05, 0.2, 0.04)
+	rows += "m20_full=[speedups_icon_pixels(m20_full)]"
+
+	var/icon/m20_lazy = new('speedups.dmi', "base")
+	m20_lazy.MapColors(0.5, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0.5, 0, 0, 0, 0, 0.5, 0.2, 0.1, 0, 0.25)
+	rows += "m20_lazy=[speedups_icon_pixels(m20_lazy)]"
+
+	var/icon/m_id = new(shared)
+	m_id.MapColors(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+	m_id.MapColors(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0)
+	rows += "m_id=[speedups_icon_pixels(m_id)]"
+
+	// 3. /icon/SwapColor: exact RGBA, RGB keep-alpha, to/from transparent, miss skip-clone, lazy
+	var/icon/sw_rgba = new(base)
+	sw_rgba.GetPixel(1, 1)
+	sw_rgba.SwapColor("#3080e080", "#112233cc")
+	rows += "sw_rgba=[speedups_icon_pixels(sw_rgba)]"
+
+	var/icon/sw_rgb = new(base)
+	sw_rgb.GetPixel(1, 1)
+	sw_rgb.SwapColor("#3080e0", "#abcdef")
+	rows += "sw_rgb=[speedups_icon_pixels(sw_rgb)]"
+
+	var/icon/sw_to_tr = new(base)
+	sw_to_tr.GetPixel(1, 1)
+	sw_to_tr.SwapColor("#c04020", null)
+	rows += "sw_to_tr=[speedups_icon_pixels(sw_to_tr)]"
+
+	var/icon/sw_from_tr = new(base)
+	sw_from_tr.GetPixel(1, 1)
+	sw_from_tr.SwapColor(null, "#102030aa")
+	rows += "sw_from_tr=[speedups_icon_pixels(sw_from_tr)]"
+
+	var/icon/sw_miss = new(shared)
+	sw_miss.SwapColor("#deadbeff", "#123456ff")
+	rows += "sw_miss=[speedups_icon_pixels(sw_miss)]"
+
+	var/icon/sw_lazy = new('speedups.dmi', "base")
+	sw_lazy.SwapColor("#00000000", "#445566ff")
+	rows += "sw_lazy=[speedups_icon_pixels(sw_lazy)]"
+
+	// 4. /icon/SetIntensity: uniform, per-channel, 0.01 boundary, 0 blackout, 1 no-op,
+	//    negative, tiny frame, Blend(num, ICON_MULTIPLY), lazy
+	var/icon/si_uni = new(base)
+	si_uni.GetPixel(1, 1)
+	si_uni.SetIntensity(0.01)
+	rows += "si_001=[speedups_icon_pixels(si_uni)]"
+
+	var/icon/si_rgb = new(base)
+	si_rgb.GetPixel(1, 1)
+	si_rgb.SetIntensity(0.4, 1.3, 2.2)
+	rows += "si_rgb=[speedups_icon_pixels(si_rgb)]"
+
+	var/icon/si_zero = new(base)
+	si_zero.GetPixel(1, 1)
+	si_zero.SetIntensity(0)
+	rows += "si_zero=[speedups_icon_pixels(si_zero)]"
+
+	var/icon/si_id = new(shared)
+	si_id.SetIntensity(1, 1, 1)
+	rows += "si_id=[speedups_icon_pixels(si_id)]"
+
+	var/icon/si_neg = new(base)
+	si_neg.GetPixel(1, 1)
+	si_neg.SetIntensity(-0.5)
+	si_neg.SetIntensity(0.75, -1, -1)
+	rows += "si_neg=[speedups_icon_pixels(si_neg)]"
+
+	var/icon/si_tiny = new(tiny)
+	si_tiny.GetPixel(1, 1)
+	si_tiny.SetIntensity(0.01)
+	rows += "si_tiny=[speedups_icon_pixels(si_tiny)]"
+
+	var/icon/si_blend = new(base)
+	si_blend.GetPixel(1, 1)
+	si_blend.Blend(0.65, ICON_MULTIPLY)
+	rows += "si_blend=[speedups_icon_pixels(si_blend)]"
+
+	var/icon/si_lazy = new('speedups.dmi', "base")
+	si_lazy.SetIntensity(0.5, 1.25, 0.75)
+	rows += "si_lazy=[speedups_icon_pixels(si_lazy)]"
+
+	return "icon_color [length(rows)] [md5(jointext(rows, ","))]"
 
 // Exercises `icon_extract` across all four hook paths: materialized `new /icon`
 // (`mat_new`), lazy op-buffer leading extract (`lazy_head`), nested lazy slot

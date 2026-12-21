@@ -8,6 +8,8 @@ mod hub_socket_guard;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod icon_blend;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
+mod icon_color;
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod icon_extract;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod icon_frame_share;
@@ -56,6 +58,7 @@ pub fn install_all() -> Result<(), String> {
 		sight_cache::install(&ctx),
 		overlay_batch::install(&ctx),
 		icon_blend::install(&ctx),
+		icon_color::install(&ctx),
 		icon_extract::install(&ctx),
 	]
 	.into_iter()
@@ -102,6 +105,7 @@ pub fn summary() -> String {
 		sight_cache::summary(),
 		overlay_batch::summary(),
 		icon_blend::summary(),
+		icon_color::summary(),
 		icon_extract::summary(),
 	]
 	.join(" ");

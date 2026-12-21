@@ -26,6 +26,8 @@ DreamDaemon speed patches that have nothing to do with compiling procs, all on
   `oviewers()`, `hearers()`, `ohearers()`, and `dview()` (`sight_cache`);
 - batched `overlays +=` / `-=` and `underlays +=` / `-=` list updates (`overlay_batch`);
 - SIMD pixel blending and indexed state matching for `/icon/Blend` (`icon_blend`);
+- SIMD pixel transforms and lazy clone skipping for `/icon/MapColors`,
+  `/icon/SwapColor`, and `/icon/SetIntensity` (`icon_color`);
 - single-pass `extractIcon` and direct clone-and-extract for lazy and materialized
   single-state icon copies (`icon_extract`);
 - not a speedup: a guard against innocent players being dropped with "Sequence number N
@@ -638,7 +640,8 @@ tracy's zone times the cheaper rebuild.
 Anything else is an error, so a typo does not run as `on`. The five map
 switches, `BYOND_SPEEDUPS_LOC_LIST_INDEX`, `BYOND_SPEEDUPS_PROC_NAME_LOOKUP`,
 `BYOND_SPEEDUPS_PROCSHARE`, `BYOND_SPEEDUPS_PATHFIND`, `BYOND_SPEEDUPS_SIGHT_CACHE`,
-`BYOND_SPEEDUPS_OVERLAY_BATCH`, and `BYOND_SPEEDUPS_ICON_BLEND` take the
+`BYOND_SPEEDUPS_OVERLAY_BATCH`, `BYOND_SPEEDUPS_ICON_BLEND`,
+`BYOND_SPEEDUPS_ICON_COLOR`, and `BYOND_SPEEDUPS_ICON_EXTRACT` take the
 same three values. The other six take `on` (also unset) or `off`, with the same rule.
 
 `byond_speedups_stats` returns one line of `key=value` pairs: `rebuilds`,
@@ -776,6 +779,52 @@ patches `off`, 32x32 frames):
 | 100 x 100-state 4-dir `Blend(color, ICON_MULTIPLY)` | 38.28 ms | 7.03 ms | 5.45x |
 | 100 x 100-state 4-dir `Blend(color, ICON_OVERLAY)` | 145.31 ms | 14.06 ms | 10.3x |
 | 100 x 100-state 4-dir `Blend(color, ICON_ADD)` | 88.28 ms | 3.13 ms | 28.2x |
+
+## Icon color transforms
+
+Stock 516.1687 Linux hits three bottlenecks in `/icon/MapColors` (`mapIconCol`),
+`/icon/SwapColor` (`substIconCol`), and `/icon/SetIntensity` (`multIcon`, also
+called by `/icon/Blend(number, ICON_MULTIPLY)`):
+
+- `mapIconCol` runs a scalar x87 `long double` loop for 20-float RGBA matrices,
+  and GCC's SSE2 16-pixel unpack-with-48-scalar-stack-spills expansion for
+  12-float RGB matrices;
+- `substIconCol` calls `PixBitsShared::Clone` on every frame before checking
+  whether the old color appears in that frame, then scans pixels one byte at a
+  time;
+- `multIcon` uses the same SSE2 16-pixel / 48-scalar-spill expansion as
+  12-float `mapIconCol`.
+
+`icon_color` (`BYOND_SPEEDUPS_ICON_COLOR`, `on`/`check`/`off`, 516.1687 Linux)
+detours all three exported functions:
+
+- `mapIconCol`: runs native-width `fearless_simd` `f32` SIMD for 12-float RGB
+  matrices (matching stock's 16-pixel SSE2 prefix and `f64`/x87 tail split,
+  with `0.5 - 2^-25` rounding exact to `(double)x + 0.5` across all `f32` bit
+  patterns) and `f64` SIMD for 20-float RGBA matrices (with an alpha-unchanged
+  fast path and identity-matrix clone skip);
+- `substIconCol`: scans shared frames (`refcount > 1`) read-only with SIMD
+  before cloning (skipping `PixBitsShared::Clone` when no pixel matches), and
+  runs SIMD compare-and-select writes across all three stock modes (exact RGBA,
+  RGB to transparent, RGB keeping alpha);
+- `multIcon`: runs native-width `f32` SIMD on the stock prefix and `f64` on the
+  tail, with fast paths for `(0, 0, 0)` blackout and `(1, 1, 1)` identity no-op.
+
+In `check` mode each hook clones the destination `DMIcon` with BYOND's copy
+constructor (and copies `mapIconCol`'s matrix before in-place scaling), runs
+both implementations, and compares return values, mutated matrix entries, frame
+metadata, and every pixel byte. Measured on 516.1687 Linux (all other patches
+`off`, 32x32 frames):
+
+| Workload | `off` | `on` | Speedup |
+|---|---:|---:|---:|
+| 100 x 100-state 4-dir `MapColors` (12-float RGB, 400 frames) | 148.25 ms | 24.53 ms | 6.0x |
+| 100 x 100-state 4-dir `MapColors` (20-float RGBA, alpha unchanged) | 600.31 ms | 78.14 ms | 7.7x |
+| 100 x 100-state 4-dir `MapColors` (20-float full RGBA) | 603.55 ms | 89.25 ms | 6.8x |
+| 100 x 100-state 4-dir `SwapColor` (matching RGBA, 2 swaps/iter) | 37.51 ms | 5.88 ms | 6.4x |
+| 100 x 100-state 4-dir `SwapColor` (miss on shared copy, incl. `new()`) | 31.60 ms | 9.70 ms | 3.3x |
+| 100 x 100-state 4-dir `SetIntensity(r, g, b)` (400 frames) | 147.43 ms | 14.54 ms | 10.1x |
+| 20k x 1-state `MapColors` (20-float full RGBA, incl. DM loop) | 336.03 ms | 82.87 ms | 4.1x |
 
 ## Icon extraction
 
