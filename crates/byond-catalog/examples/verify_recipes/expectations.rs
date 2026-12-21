@@ -8061,6 +8061,11 @@ pub const EXPECT_LINUX: &[Expect] = &[
 		kind: ExpectKind::Rva,
 		expected: &[(1687, 0x30FD00)],
 	},
+	Expect {
+		name: "icon_save_rsc",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x427F10)],
+	},
 ];
 
 // RECORDER_CATALOG. Each primary shares its table with its altsig, so the two

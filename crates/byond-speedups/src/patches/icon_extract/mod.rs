@@ -30,6 +30,7 @@ mod install;
 
 use super::icon_blend::{DmFrame, DmGraphic, DmIcon, PixBits};
 use crate::code::Mode;
+pub(super) use extract::is_graphic_sorted;
 pub use install::install;
 use std::{
 	ffi::{CStr, c_char, c_void},
@@ -135,7 +136,7 @@ pub fn summary() -> String {
 	)
 }
 
-unsafe fn icons_equal(a: *const DmIcon, b: *const DmIcon) -> bool {
+pub(super) unsafe fn icons_equal(a: *const DmIcon, b: *const DmIcon) -> bool {
 	// SAFETY: callers pass live DMIcon pointers produced by BYOND or our hook.
 	unsafe {
 		let a = &*a;

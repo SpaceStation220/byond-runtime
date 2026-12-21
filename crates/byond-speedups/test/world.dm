@@ -541,6 +541,7 @@
 	var/icon_blend = speedups_icon_blend()
 	var/icon_color = speedups_icon_color()
 	var/icon_extract = speedups_icon_extract()
+	var/icon_rsc = speedups_icon_rsc()
 	var/text_ci = speedups_text_ci()
 	var/turf_slot_hash = speedups_turf_slot_hash()
 
@@ -548,7 +549,7 @@
 	world.log << "SPEEDUPS_TEST_MODE: [mode]"
 	world.log << "SPEEDUPS_TEST_STATS: [stats]"
 	world.log << "SPEEDUPS_TEST_LOOKUPS: [count] strings, [misses] not found again"
-	world.log << "SPEEDUPS_TEST_DIGEST: [speedups_digest()];[views];[turf_vars];[proc_names];[icons];[pathfind];[sight_cache];[overlay_batch];[icon_blend];[icon_color];[icon_extract];[text_ci];[turf_slot_hash]"
+	world.log << "SPEEDUPS_TEST_DIGEST: [speedups_digest()];[views];[turf_vars];[proc_names];[icons];[pathfind];[sight_cache];[overlay_batch];[icon_blend];[icon_color];[icon_extract];[icon_rsc];[text_ci];[turf_slot_hash]"
 
 	var/failures = 0
 	failures += speedups_expect(misses == 0, "[misses] of [count] strings were not found again")
@@ -645,6 +646,14 @@
 		failures += speedups_expect(speedups_stat(stats, "icon_extract_states_skipped") > 0, "icon_extract skipped 0 states")
 		failures += speedups_expect(speedups_stat(stats, "icon_extract_sorts_skipped") > 0, "icon_extract skipped 0 sorts")
 		failures += speedups_expect(speedups_stat(stats, "icon_extract_mismatches") == 0, "icon_extract disagreed with stock")
+		failures += speedups_expect(speedups_stat(stats, "icon_rsc_installed") == 1, "icon_rsc did not install")
+		failures += speedups_expect(speedups_stat(stats, "icon_rsc_png_hits") > 0, "icon_rsc had 0 png hits")
+		failures += speedups_expect(speedups_stat(stats, "icon_rsc_palette_hits") > 0, "icon_rsc had 0 palette hits")
+		failures += speedups_expect(speedups_stat(stats, "icon_rsc_rgba_hits") > 0, "icon_rsc had 0 rgba hits")
+		failures += speedups_expect(speedups_stat(stats, "icon_rsc_direct_frames") > 0, "icon_rsc had 0 direct frames")
+		failures += speedups_expect(speedups_stat(stats, "icon_rsc_cache_hits") > 0, "icon_rsc had 0 cache hits")
+		failures += speedups_expect(speedups_stat(stats, "icon_rsc_cache_misses") > 0, "icon_rsc had 0 cache misses")
+		failures += speedups_expect(speedups_stat(stats, "icon_rsc_mismatches") == 0, "icon_rsc disagreed with stock")
 		failures += speedups_expect(speedups_stat(stats, "text_ci_installed") == 1, "text_ci did not install")
 		failures += speedups_expect(speedups_stat(stats, "text_ci_find_hits") > 0, "text_ci had 0 find hits")
 		failures += speedups_expect(speedups_stat(stats, "text_ci_find_fallbacks") > 0, "text_ci had 0 find fallbacks")
@@ -683,6 +692,9 @@
 		failures += speedups_expect(speedups_stat(stats, "icon_extract_direct_hits") == 0, "icon_extract counted direct hits when off")
 		failures += speedups_expect(speedups_stat(stats, "icon_extract_lazy_head_hits") == 0, "icon_extract counted lazy_head hits when off")
 		failures += speedups_expect(speedups_stat(stats, "icon_extract_mat_new_hits") == 0, "icon_extract counted mat_new hits when off")
+		failures += speedups_expect(speedups_stat(stats, "icon_rsc_installed") == 0, "icon_rsc installed when off")
+		failures += speedups_expect(speedups_stat(stats, "icon_rsc_png_hits") == 0, "icon_rsc counted png hits when off")
+		failures += speedups_expect(speedups_stat(stats, "icon_rsc_cache_hits") == 0, "icon_rsc counted cache hits when off")
 		failures += speedups_expect(speedups_stat(stats, "text_ci_installed") == 0, "text_ci installed when off")
 		failures += speedups_expect(speedups_stat(stats, "text_ci_find_hits") == 0, "text_ci counted find hits when off")
 		failures += speedups_expect(speedups_stat(stats, "text_ci_replace_hits") == 0, "text_ci counted replace hits when off")
@@ -1327,3 +1339,95 @@
 		rows += "s=[S.x],[S.y]:[S.type]/[S.loc.type]/[length(S.underlays)]/[S.luminosity]"
 	rows += "end=[T.pixel_x],[T.pixel_y]"
 	return "turf_slot_hash [length(rows)] [md5(jointext(rows, ";"))]"
+
+// Exercises `icon_rsc` across palette (1/2/4/8-bit, opaque and transparent),
+// RGBA (semi-transparent and >256 colors), multi-state/multi-dir/escaped-name
+// DMI round-trips, empty icons, and >1,000 unique lazy DDMI icons triggering
+// LRU eviction and cache hits.
+/proc/speedups_icon_rsc()
+	var/list/rows = list()
+
+	// 1. Single-frame 1-bit palette (opaque color + transparent)
+	var/icon/pal1 = new('speedups.dmi', "base")
+	pal1.DrawBox(null, 1, 1, 32, 32)
+	for(var/k in 1 to 28)
+		pal1.DrawBox("#ff0000", 1, 1, 16, 16)
+	var/icon/pal1_rt = new(pal1.RscFile())
+	rows += "pal1=[pal1_rt.Width()]x[pal1_rt.Height()]:[pal1_rt.GetPixel(1, 1)],[pal1_rt.GetPixel(32, 32)]"
+
+	// 1b. Single-frame 2-bit opaque-only palette (no tRNS chunk)
+	var/icon/pal2 = new('speedups.dmi', "base")
+	pal2.DrawBox("#112233", 1, 1, 32, 32)
+	for(var/k in 1 to 28)
+		pal2.DrawBox(k & 1 ? "#445566" : "#778899", 1, 1, 16, 16)
+	var/icon/pal2_rt = new(pal2.RscFile())
+	rows += "pal2=[pal2_rt.GetPixel(1, 1)],[pal2_rt.GetPixel(32, 32)]"
+
+	// 2. Single-frame 4-bit palette (10 colors + transparency)
+	var/icon/pal4 = new('speedups.dmi', "base")
+	pal4.DrawBox(null, 1, 1, 32, 32)
+	for(var/k in 1 to 28)
+		var/c = (k % 9) + 1
+		pal4.DrawBox(rgb(c * 25, c * 17, 200 - c * 15), c, 1, c + 1, 16)
+	var/icon/pal4_rt = new(pal4.RscFile())
+	rows += "pal4=[pal4_rt.GetPixel(1, 1)],[pal4_rt.GetPixel(5, 5)],[pal4_rt.GetPixel(9, 10)],[pal4_rt.GetPixel(30, 30)]"
+
+	// 3. Single-frame 8-bit palette (>16 and <=256 colors)
+	var/icon/pal8 = new('speedups.dmi', "base")
+	pal8.DrawBox(null, 1, 1, 32, 32)
+	for(var/k in 1 to 28)
+		pal8.DrawBox(rgb(k * 9, (k * 17) & 255, (k * 29) & 255), k, 1, k + 1, 24)
+	var/icon/pal8_rt = new(pal8.RscFile())
+	rows += "pal8=[pal8_rt.GetPixel(1, 1)],[pal8_rt.GetPixel(15, 12)],[pal8_rt.GetPixel(28, 20)],[pal8_rt.GetPixel(32, 32)]"
+
+	// 4. Semi-transparent RGBA (color type 6)
+	var/icon/rgba_semi = new('speedups.dmi', "alpha")
+	for(var/k in 1 to 28)
+		rgba_semi.DrawBox(rgb(k * 8, 120, 255 - k * 8, 128), k, 1, k + 1, 32)
+	var/icon/rgba_semi_rt = new(rgba_semi.RscFile())
+	rows += "semi=[rgba_semi_rt.GetPixel(1, 1)],[rgba_semi_rt.GetPixel(14, 16)],[rgba_semi_rt.GetPixel(28, 32)]"
+
+	// 5. >256 unique opaque colors -> RGBA fallback
+	var/icon/rgba_many = new('speedups.dmi', "alpha")
+	rgba_many.DrawBox("#000000", 1, 1, 32, 32)
+	for(var/y in 1 to 10)
+		for(var/x in 1 to 30)
+			var/idx = (y - 1) * 30 + x
+			rgba_many.DrawBox(rgb(idx & 255, (idx >> 8) * 80, (idx * 7) & 255), x, y)
+	var/icon/rgba_many_rt = new(rgba_many.RscFile())
+	rows += "many=[rgba_many_rt.GetPixel(1, 1)],[rgba_many_rt.GetPixel(15, 5)],[rgba_many_rt.GetPixel(30, 10)],[rgba_many_rt.GetPixel(32, 32)]"
+
+	// 6. Multi-state + multi-dir + escaped state name round-trip
+	var/icon/multi = new('speedups.dmi')
+	multi.Insert(pal4_rt, "quote\"and\\slash")
+	for(var/k in 1 to 28)
+		multi.DrawBox(rgb(k * 7, 90, 180), k, 1, k, 4)
+	var/icon/multi_rt = new(multi.RscFile())
+	var/list/states = icon_states(multi_rt)
+	rows += "multi=[length(states)]:[jointext(states, ",")]:[multi_rt.GetPixel(1, 1, "base", SOUTH)],[multi_rt.GetPixel(5, 5, "quote\"and\\slash")]"
+
+	// 7. Empty 0-state icon
+	var/icon/empty = new()
+	var/icon/empty_rt = new(empty.RscFile())
+	rows += "empty=[empty_rt.Width()]x[empty_rt.Height()]:[length(icon_states(empty_rt))]"
+
+	// 8. Lazy DDMI cache: >1,000 unique icons to trigger LRU eviction, then
+	// repeat recent keys to exercise cache hits.
+	var/list/ddmi_samples = list()
+	for(var/i in 1 to 1050)
+		var/icon/L = new('speedups.dmi', "alpha")
+		L.Blend(rgb(i & 255, (i >> 8) & 255, (i * 5) & 255), ICON_MULTIPLY)
+		var/f = L.RscFile()
+		if(i == 1040 || i == 1050)
+			var/icon/LR = new(f)
+			ddmi_samples += "[i]:[LR.GetPixel(16, 16)]"
+	for(var/i in 1020 to 1050)
+		var/icon/L2 = new('speedups.dmi', "alpha")
+		L2.Blend(rgb(i & 255, (i >> 8) & 255, (i * 5) & 255), ICON_MULTIPLY)
+		var/f2 = L2.RscFile()
+		if(i == 1040 || i == 1050)
+			var/icon/LR2 = new(f2)
+			ddmi_samples += "hit[i]:[LR2.GetPixel(16, 16)]"
+	rows += "ddmi=[jointext(ddmi_samples, ",")]"
+
+	return "icon_rsc [length(rows)] [md5(jointext(rows, ";"))]"

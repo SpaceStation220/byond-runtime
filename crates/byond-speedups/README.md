@@ -30,6 +30,8 @@ DreamDaemon speed patches that have nothing to do with compiling procs, all on
   `/icon/SwapColor`, and `/icon/SetIntensity` (`icon_color`);
 - single-pass `extractIcon` and direct clone-and-extract for lazy and materialized
   single-state icon copies (`icon_extract`);
+- SIMD PNG/DMI encoding (`writeIcon`) and an O(1) LRU op-buffer cache for `/icon/RscFile`
+  (`icon_rsc`);
 - SIMD case-insensitive ASCII paths for `findtext`, `replacetext`, `uppertext`, and
   `lowertext` (`text_ci`);
 - an open-addressed hash table and O(1) free-slot stack replacing BYOND's fixed
@@ -645,8 +647,8 @@ Anything else is an error, so a typo does not run as `on`. The five map
 switches, `BYOND_SPEEDUPS_LOC_LIST_INDEX`, `BYOND_SPEEDUPS_PROC_NAME_LOOKUP`,
 `BYOND_SPEEDUPS_PROCSHARE`, `BYOND_SPEEDUPS_PATHFIND`, `BYOND_SPEEDUPS_SIGHT_CACHE`,
 `BYOND_SPEEDUPS_OVERLAY_BATCH`, `BYOND_SPEEDUPS_ICON_BLEND`,
-`BYOND_SPEEDUPS_ICON_COLOR`, `BYOND_SPEEDUPS_ICON_EXTRACT`, `BYOND_SPEEDUPS_TEXT_CI`,
-and `BYOND_SPEEDUPS_TURF_SLOT_HASH` take the same three values. The other six take `on`
+`BYOND_SPEEDUPS_ICON_COLOR`, `BYOND_SPEEDUPS_ICON_EXTRACT`, `BYOND_SPEEDUPS_ICON_RSC`,
+`BYOND_SPEEDUPS_TEXT_CI`, and `BYOND_SPEEDUPS_TURF_SLOT_HASH` take the same three values. The other six take `on`
 (also unset) or `off`, with the same rule.
 
 `byond_speedups_stats` returns one line of `key=value` pairs: `rebuilds`,
@@ -701,7 +703,11 @@ have), `procshare_entries` (entries in BYOND's type tables now, read from every 
 `overlay_batch_mismatches`. Then `icon_blend_mode`, `icon_blend_installed`,
 `icon_blend_icon_hits`, `icon_blend_col_hits`, `icon_blend_frames`,
 `icon_blend_sorts_skipped`, `icon_blend_clones_skipped`, `icon_blend_fallbacks`, and
-`icon_blend_mismatches`. Then `icon_color_*`, `icon_extract_*`, and `text_ci_mode`,
+`icon_blend_mismatches`. Then `icon_color_*`, `icon_extract_*`, `icon_rsc_mode`,
+`icon_rsc_installed`, `icon_rsc_png_hits`, `icon_rsc_palette_hits`, `icon_rsc_rgba_hits`,
+`icon_rsc_direct_frames`, `icon_rsc_sorts_skipped`, `icon_rsc_png_fallbacks`,
+`icon_rsc_bare_hits`, `icon_rsc_cache_hits`, `icon_rsc_cache_misses`, `icon_rsc_mismatches`,
+and `text_ci_mode`,
 `text_ci_installed`, `text_ci_find_hits`, `text_ci_find_fallbacks`,
 `text_ci_replace_hits`, `text_ci_replace_noops`, `text_ci_replace_fallbacks`,
 `text_ci_upper_hits`, `text_ci_upper_noops`, `text_ci_lower_hits`,
@@ -965,6 +971,49 @@ Measured on 516.1687 Linux (all other patches `off`, including DM loop and
 | 20k lighting-style underlay + `luminosity` cycles at 58k live slots (120k hits) | 178.7 ms | 85.8 ms | 2.08x |
 | 7,536 new turf looks at 58k -> 65.5k live slots (misses) | 23.9 ms | 14.1 ms | 1.69x |
 | 10k new turf looks reusing high-index freed slots past 45k live slots (post-GC) | 243.8 ms | 17.0 ms | 14.3x |
+
+## Faster `/icon/RscFile` (`writeIcon` and op-buffer cache)
+
+Turning a dynamic `/icon` into a resource file (`I.RscFile()`, `fcopy`, `browse_rsc`,
+`atom.icon = I`, savefiles, icon cache eviction) runs `sub_427F10` (`icon_save_rsc`):
+
+- **Materialized DMI/PNG path (`writeIcon` -> `iconToPixels` -> `sub_576D30`)**: allocates
+  a full RGBA sheet even for single-frame icons, runs a scalar Bob Jenkins hash over every
+  pixel before discovering semi-transparent alpha or >256 colors, allocates one `malloc`
+  buffer per scanline, and hands them to `libpng 1.2.18` + scalar `zlib` level 6 in
+  `libext.so` (where `png_write_find_filter` brute-forces all 5 PNG filters per row in
+  scalar C, even on palette-indexed images).
+- **Lazy DDMI op-buffer cache (`IconManager + 0xDC`)**: copies the op-buffer with `malloc`
+  on every lookup and, once the cache passes 1,000 entries, linearly walks all 1,001
+  linked-list nodes to evict expired or oldest entries on every miss.
+
+`icon_rsc` (`BYOND_SPEEDUPS_ICON_RSC`, `on`/`check`/`off`, 516.1687 Linux) detours
+`writeIcon` (`_Z9writeIconP8_IO_FILE8IconTypeP6DMIcon`) and `icon_save_rsc` (`sub_427F10`):
+
+- encodes PNG/DMI types (`0`, `1`, `3`) directly into reusable game-thread buffers with
+  one `fwrite`, reading single-frame icons straight from `PixBits` without `iconToPixels`;
+- classifies binary vs semi-transparent alpha and selects `None`/`Sub`/`Up` RGBA scanline
+  filters using `fearless_simd`, builds palettes in one pass with transparent pre-mapped to
+  index 0 (emitting `None`-filtered 1/2/4/8-bit palette scanlines), and compresses `zTXt`
+  and `IDAT` with a reused `zlib-rs` deflate state (level 2, SIMD-accelerated on x86);
+- replaces `icon_save_rsc`'s RB-tree cache with a zero-alloc bare-resource fast path and an
+  O(1) `FxHashMap` + doubly-linked 1,000-entry / 600s LRU cache, patching `icon_save_rsc +
+  0x5DA` in `on` mode so stock's RB-tree stays empty (and clearing our cache on world reboot).
+
+In `check` mode every encoded PNG is decoded back through BYOND's own `readIcon` and
+compared pixel-for-pixel and metadata-byte-for-byte against stock `writeIcon` (`0`
+mismatches in `run_tests.sh`), and stock's RB-tree stays live to cross-check cache hits.
+Measured on 516.1687 Linux (all other patches `off`, isolating the `I.RscFile()` delta
+including lazy materialization and `.rsc` I/O):
+
+| Workload | `icon_rsc=off` | `icon_rsc=on` | Speedup | Sample PNG size (off -> on) |
+|---|---:|---:|---:|---|
+| 3,000x 32x32 palette icons | 106 ms | 70 ms | 1.51x | 392 B -> 401 B |
+| 3,000x 32x32 RGBA icons | 336 ms | 137 ms | 2.45x | 674 B -> 754 B |
+| 500x 128x128 palette icons | 77 ms | 38 ms | 2.03x | 472 B -> 567 B |
+| 500x 128x128 RGBA icons | 321 ms | 65 ms | 4.94x | 1,126 B -> 1,565 B |
+| 500x multi-state `.dmi` sheets | 67 ms | 35 ms | 1.91x | 657 B -> 766 B |
+| 20,000x unique lazy DDMI icons (>1,000 cache cap) | 157 ms | 127 ms | 1.24x | - |
 
 byond-re has a bpftrace script that times each rebuild, and it probes the same
 call (`0x2D52AD`). It has not been tried with this patch installed; do not run

@@ -14,6 +14,8 @@ mod icon_extract;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod icon_frame_share;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
+mod icon_rsc;
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod integer_truth_test;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod loc_list_index;
@@ -64,6 +66,7 @@ pub fn install_all() -> Result<(), String> {
 		icon_blend::install(&ctx),
 		icon_color::install(&ctx),
 		icon_extract::install(&ctx),
+		icon_rsc::install(&ctx),
 		text_ci::install(&ctx),
 		turf_slot_hash::install(&ctx),
 	]
@@ -92,6 +95,7 @@ pub fn fast_entry(stock: usize) -> Option<usize> {
 pub fn on_reboot() {
 	sight_cache::on_reboot();
 	map_send::on_reboot();
+	icon_rsc::on_reboot();
 }
 
 pub fn summary() -> String {
@@ -113,6 +117,7 @@ pub fn summary() -> String {
 		icon_blend::summary(),
 		icon_color::summary(),
 		icon_extract::summary(),
+		icon_rsc::summary(),
 		text_ci::summary(),
 		turf_slot_hash::summary(),
 	]

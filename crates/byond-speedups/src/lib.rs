@@ -30,6 +30,8 @@
 //!   `/icon/SwapColor`, and `/icon/SetIntensity` (`patches::icon_color`);
 //! - single-pass `extractIcon` and direct clone-and-extract for lazy and
 //!   materialized single-state icon copies (`patches::icon_extract`);
+//! - SIMD PNG/DMI encoding (`writeIcon`) and O(1) LRU op-buffer caching for
+//!   `/icon/RscFile` (`patches::icon_rsc`);
 //! - SIMD case-insensitive ASCII paths for `findtext`, `replacetext`,
 //!   `uppertext`, and `lowertext` (`patches::text_ci`);
 //! - an open-addressed hash table replacing BYOND's fixed 1,024-bucket turf

@@ -3622,6 +3622,21 @@ pub const SPEEDUPS_CATALOG: &[Recipe] = &[
 		hops: &[],
 		extract: Extract::Entry,
 	},
+	Recipe {
+		name: "icon_save_rsc",
+		versions: SPEEDUPS_RANGE,
+		// `Value sret(ret 4) (Value *out, IconManager *mgr, IconEntry *entry)`.
+		// Turns a dynamic `/icon` entry into a resource id (DDMI op-buffer or
+		// materialized DMI via `writeIcon`) and caches op-buffer keys in the
+		// `IconManager + 0xDC` RB-tree.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 89 E5 57 56 8D 85 24 FF FF FF 53 81 EC 08 01 00 00 50 E8 ?? ?? ?? ?? 8D 85 54 FF \
+			 FF FF 89 04",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
 ];
 
 // These masks were derived on current Linux builds because auxtools' old Linux

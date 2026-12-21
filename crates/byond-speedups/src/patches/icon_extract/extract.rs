@@ -28,7 +28,7 @@ unsafe fn graphic_name_bytes<'a>(g: *const DmGraphic) -> &'a [u8] {
 /// frame_count && dir < dirs`) before out-of-bounds, then `(frame, dir)`
 /// ascending. Returns `false` if any frame pointer is null so stock sort runs.
 #[inline]
-unsafe fn is_graphic_sorted(g: &DmGraphic) -> bool {
+pub(crate) unsafe fn is_graphic_sorted(g: &DmGraphic) -> bool {
 	if g.num_frames <= 1 {
 		return true;
 	}
