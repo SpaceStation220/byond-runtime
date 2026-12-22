@@ -45,7 +45,8 @@
 //!
 //! Loaded standalone, DM calls `byond_speedups_init` once, before anything else
 //! patches DreamDaemon. Linked into dmeow, its init calls [`install`]. Each
-//! patch has its own switch, read from the environment: see the README.
+//! patch has its own switch, read from the environment or `byond-runtime.toml`:
+//! see the README.
 
 use std::{
 	cell::UnsafeCell,
