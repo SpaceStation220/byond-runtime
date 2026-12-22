@@ -25,7 +25,9 @@ vint64 = "1.0.1"
 auxtools = { git = "https://github.com/auxtools/auxtools", rev = "86e5f9efd481f72028fe46a670912b107836ec3d", features = ["internals"] }
 retour = { version = "=0.4.0-alpha.4", default-features = false }
 rtrb = "0.4.0"
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+toml = { version = "1", default-features = false, features = ["std", "serde", "parse"] }
 # Same version as dmeow-log, so dmeow with `tracy` links one zstd.
 zstd = { version = "0.13.3", default-features = false }
 byond-scan = "0.2"

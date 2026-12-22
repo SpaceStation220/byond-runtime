@@ -47,6 +47,7 @@ use crate::{byond, code::InstallCtx};
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
 pub fn install_all() -> Result<(), String> {
 	byond::init_game_thread();
+	crate::config::load()?;
 	let ctx = InstallCtx::new();
 	let errors: Vec<String> = [
 		string_rebuild::install(&ctx),

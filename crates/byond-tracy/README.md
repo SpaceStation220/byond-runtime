@@ -70,8 +70,11 @@ zone named and the per-proc call counts matching what the DM source calls.
   call. It is coarser on Windows (100ns). On a VM whose kernel clock sits on
   HPET or the ACPI timer, a read can cost about a microsecond.
 - `BYOND_TRACY_CLOCK=os` overrides the default; `=tsc` is the same as leaving
-  it unset. Any other value makes every start fail. `byond_tracy_status()`
-  reports the clock in use.
+  it unset. It can also be set in `byond-runtime.toml` in DreamDaemon's working
+  directory under `[tracy]` (`clock = "os"` or `"tsc"`), with the environment
+  variable taking precedence, a missing file ignored, and unknown keys ignored.
+  Any other value (or a malformed file) makes every start fail.
+  `byond_tracy_status()` reports the clock in use.
 - The clock is picked on the first timestamp and never changes for the life of
   the process. A switch partway through once put an event stamped on the other
   clock at the front of a capture, and Tracy dropped every zone after it.

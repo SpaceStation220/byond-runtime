@@ -643,13 +643,26 @@ tracy's zone times the cheaper rebuild.
 | `check` | always runs BYOND's sort, then compares it with the walk and counts matches and mismatches. The first mismatch goes to stderr |
 | `off` | installs nothing |
 
-Anything else is an error, so a typo does not run as `on`. The five map
+Anything else is an error, so a typo does not run as `on`. The eight map
 switches, `BYOND_SPEEDUPS_LOC_LIST_INDEX`, `BYOND_SPEEDUPS_PROC_NAME_LOOKUP`,
 `BYOND_SPEEDUPS_PROCSHARE`, `BYOND_SPEEDUPS_PATHFIND`, `BYOND_SPEEDUPS_SIGHT_CACHE`,
 `BYOND_SPEEDUPS_OVERLAY_BATCH`, `BYOND_SPEEDUPS_ICON_BLEND`,
 `BYOND_SPEEDUPS_ICON_COLOR`, `BYOND_SPEEDUPS_ICON_EXTRACT`, `BYOND_SPEEDUPS_ICON_RSC`,
 `BYOND_SPEEDUPS_TEXT_CI`, and `BYOND_SPEEDUPS_TURF_SLOT_HASH` take the same three values. The other six take `on`
 (also unset) or `off`, with the same rule.
+
+Every switch can also be set in `byond-runtime.toml` in DreamDaemon's working
+directory under `[speedups]`, using kebab-case names without the
+`BYOND_SPEEDUPS_` prefix (`on`/`check`/`off` or `true`/`false`). Environment
+variables override the file, a missing file is ignored, unknown keys are
+ignored, and a malformed file or invalid value fails install:
+
+```toml
+[speedups]
+procshare = "off"
+map-track-index = "check"
+hub-socket-guard = false
+```
 
 `byond_speedups_stats` returns one line of `key=value` pairs: `rebuilds`,
 `fast` (rebuilds that took the walk's order), `check_matched`,

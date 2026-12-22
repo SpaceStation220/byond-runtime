@@ -98,17 +98,15 @@ pub fn require_checked_build(build: u32, patch: &str) -> Result<(), String> {
 	))
 }
 
-/// An on/off switch from the environment. Unset means on.
+/// An on/off switch from the environment or `byond-runtime.toml`. Unset means
+/// on.
 pub fn switch_on(var: &str) -> Result<bool, String> {
-	let value = std::env::var(var).unwrap_or_default();
-	match value.as_str() {
-		"" | "on" => Ok(true),
-		"off" => Ok(false),
-		other => Err(format!("{var} must be on or off, not {other:?}")),
-	}
+	let cfg = crate::config::load()?;
+	let env_val = std::env::var(var).ok();
+	crate::config::resolve_switch_on(var, env_val.as_deref(), cfg)
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
 	Off,
 	On,
@@ -126,15 +124,12 @@ impl Mode {
 	}
 }
 
-/// An on/check/off switch from the environment. Unset means on.
+/// An on/check/off switch from the environment or `byond-runtime.toml`. Unset
+/// means on.
 pub fn mode(var: &str) -> Result<Mode, String> {
-	let value = std::env::var(var).unwrap_or_default();
-	match value.as_str() {
-		"" | "on" => Ok(Mode::On),
-		"check" => Ok(Mode::Check),
-		"off" => Ok(Mode::Off),
-		other => Err(format!("{var} must be on, check or off, not {other:?}")),
-	}
+	let cfg = crate::config::load()?;
+	let env_val = std::env::var(var).ok();
+	crate::config::resolve_mode(var, env_val.as_deref(), cfg)
 }
 
 pub fn resolve_with(

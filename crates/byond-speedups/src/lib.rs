@@ -86,6 +86,8 @@ mod byond;
 mod check;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod code;
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
+mod config;
 mod patches;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod turf_slot_probe;
