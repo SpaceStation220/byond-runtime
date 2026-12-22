@@ -27,6 +27,7 @@ Each [release](https://github.com/auxtools/byond-runtime/releases) carries:
   it. Both carry their debug sections compressed with zstd. They are built on Debian bookworm
   and need nothing newer than its glibc 2.36 and libstdc++.
 - The DM files that call them: `memprofile.dm`, `refscanner.dm`, `byond_tracy.dm`.
+- Third-party license notices: `THIRD-PARTY-LICENSES.txt`.
 
 Every file has a GitHub artifact attestation, so you can check it came from this repo's CI:
 
@@ -53,5 +54,7 @@ things CI does not have:
 
 ## License
 
-MPL-2.0. byond-speedups also carries code ported from dmfast under BSD-3-Clause, with the notice
-kept in the source files it applies to.
+MPL-2.0. `byond-speedups` also carries code ported or adapted from
+[dmfast](https://github.com/blue-tarpaulin/dmfast) under BSD-3-Clause. The notice is kept in the
+source files it applies to and in [`THIRD-PARTY-LICENSES.txt`](THIRD-PARTY-LICENSES.txt), which is
+included with prebuilt releases.

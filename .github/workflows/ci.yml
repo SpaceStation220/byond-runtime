@@ -86,7 +86,7 @@ jobs:
             "$objcopy" --compress-debug-sections=zstd "$out/lib$lib.so.dwp" "dist/lib$lib.so.dwp"
           done
           sh ci/check-linux.sh dist/*.so
-          cp crates/byond-memprofile/memprofile.dm crates/datum-refscanner/refscanner.dm crates/byond-tracy/byond_tracy.dm dist/
+          cp THIRD-PARTY-LICENSES.txt crates/byond-memprofile/memprofile.dm crates/datum-refscanner/refscanner.dm crates/byond-tracy/byond_tracy.dm dist/
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: linux

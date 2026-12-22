@@ -5,7 +5,7 @@ DreamDaemon speed patches that have nothing to do with compiling procs, all on
 
 - a cheaper string tree rebuild;
 - the ref count and var read functions reading a value argument as two halves
-  (dmfast calls these `argload` and `getvar`);
+  ([dmfast](https://github.com/blue-tarpaulin/dmfast) calls these `argload` and `getvar`);
 - an integer test for whether a number is true (dmfast's `truth`);
 - five cuts in map sending (dmfast's `seenclear`, `mapskip`, `treeskip`,
   `turfpf` and `msgpool`);
@@ -1163,3 +1163,9 @@ matched all 203. Time in rebuilds, from the stats: about 2.0 s with BYOND's
 sort, 1.04 s with the walk, of which the walk itself is 0.35 s. That world is
 kind to BYOND's sort (ids and text order agree), so a real server's gain is
 likely larger. A Monkestation boot in `check` mode is the real answer.
+
+## License
+
+MPL-2.0. The patches ported or adapted from [dmfast](https://github.com/blue-tarpaulin/dmfast) are
+under BSD-3-Clause; the notice is kept in each source file they apply to and in
+[`THIRD-PARTY-LICENSES.txt`](../../THIRD-PARTY-LICENSES.txt), which ships with prebuilt releases.
