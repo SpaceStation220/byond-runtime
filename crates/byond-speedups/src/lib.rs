@@ -1,5 +1,5 @@
 //! DreamDaemon speed patches that have nothing to do with compiling procs, all
-//! for 516.1687 on 32-bit Linux:
+//! for 516.1687 / 516.1694 on 32-bit Linux:
 //!
 //! - a cheaper string tree rebuild (`patches::string_rebuild`);
 //! - value arguments read as two halves in the ref count and var read functions
@@ -45,7 +45,7 @@
 //!   sequence number error (`patches::hub_socket_guard`).
 //!
 //! It also carries a probe, not a patch, that reads how long the turf slot
-//! hash's chains are (`turf_slot_probe`, 516.1659 to 516.1690).
+//! hash's chains are (`turf_slot_probe`, 516.1659 to 516.1694).
 //!
 //! Loaded standalone, DM calls `byond_speedups_init` once, before anything else
 //! patches DreamDaemon. Linked into dmeow, its init calls [`install`]. Each
