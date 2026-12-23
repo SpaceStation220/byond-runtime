@@ -116,7 +116,7 @@ jobs:
           BYOND_MINOR: ${{ steps.ver.outputs.minor }}
         run: |
           set -euo pipefail
-          cargo run --locked -p byond-catalog --example verify-recipes -- \
+          cargo run --locked --target x86_64-unknown-linux-gnu -p byond-catalog --example verify-recipes -- \
             /usr/local/byond/bin/libbyond.so "$BYOND_MINOR"
 
       - name: Build Linux x86 release libraries
