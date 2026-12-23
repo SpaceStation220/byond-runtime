@@ -4291,32 +4291,32 @@ pub const EXPECT_LINUX: &[Expect] = &[
 	Expect {
 		name: "send_maps_client",
 		kind: ExpectKind::Rva,
-		expected: &[(1687, 0x3512B0)],
+		expected: &[(1687, 0x3512B0), (1694, 0x352220)],
 	},
 	Expect {
 		name: "send_client_atom_deltas",
 		kind: ExpectKind::Rva,
-		expected: &[(1687, 0x34BD50)],
+		expected: &[(1687, 0x34BD50), (1694, 0x34CCC0)],
 	},
 	Expect {
 		name: "send_client_mob_changes",
 		kind: ExpectKind::Rva,
-		expected: &[(1687, 0x34CF40)],
+		expected: &[(1687, 0x34CF40), (1694, 0x34DEB0)],
 	},
 	Expect {
 		name: "send_client_turfmap",
 		kind: ExpectKind::Rva,
-		expected: &[(1687, 0x34F610)],
+		expected: &[(1687, 0x34F610), (1694, 0x350580)],
 	},
 	Expect {
 		name: "send_client_animations",
 		kind: ExpectKind::Rva,
-		expected: &[(1687, 0x348980)],
+		expected: &[(1687, 0x348980), (1694, 0x3498F0)],
 	},
 	Expect {
 		name: "send_maps_thread_dispatch",
 		kind: ExpectKind::Rva,
-		expected: &[(1687, 0x4ADD90)],
+		expected: &[(1687, 0x4ADD90), (1694, 0x4AEB50)],
 	},
 	// Linux rows were derived independently from IDA and recipe masks.
 	// `get_string_id` and `current_execution_context` also match the

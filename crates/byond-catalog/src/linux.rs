@@ -2324,12 +2324,12 @@ pub const TRACY_CATALOG: &[Recipe] = &[
 		hops: &[],
 		extract: Extract::Entry,
 	},
-	// Whole-function map phases, verified on Linux 516.1687 only.
+	// Whole-function map phases, verified on Linux 516.1687 to 516.1694.
 	Recipe {
 		name: "send_maps_client",
 		versions: VersionRange {
 			min: 1687,
-			max: 1687,
+			max: 1694,
 		},
 		anchor: Anchor::Signature(
 			SignatureTreatment::NoOffset,
@@ -2342,7 +2342,7 @@ pub const TRACY_CATALOG: &[Recipe] = &[
 		name: "send_client_atom_deltas",
 		versions: VersionRange {
 			min: 1687,
-			max: 1687,
+			max: 1694,
 		},
 		anchor: Anchor::Signature(
 			SignatureTreatment::NoOffset,
@@ -2355,7 +2355,7 @@ pub const TRACY_CATALOG: &[Recipe] = &[
 		name: "send_client_mob_changes",
 		versions: VersionRange {
 			min: 1687,
-			max: 1687,
+			max: 1694,
 		},
 		anchor: Anchor::Signature(
 			SignatureTreatment::NoOffset,
@@ -2368,7 +2368,7 @@ pub const TRACY_CATALOG: &[Recipe] = &[
 		name: "send_client_turfmap",
 		versions: VersionRange {
 			min: 1687,
-			max: 1687,
+			max: 1694,
 		},
 		anchor: Anchor::Signature(
 			SignatureTreatment::NoOffset,
@@ -2381,7 +2381,7 @@ pub const TRACY_CATALOG: &[Recipe] = &[
 		name: "send_client_animations",
 		versions: VersionRange {
 			min: 1687,
-			max: 1687,
+			max: 1694,
 		},
 		anchor: Anchor::Signature(
 			SignatureTreatment::NoOffset,
@@ -2394,7 +2394,7 @@ pub const TRACY_CATALOG: &[Recipe] = &[
 		name: "send_maps_thread_dispatch",
 		versions: VersionRange {
 			min: 1687,
-			max: 1687,
+			max: 1694,
 		},
 		anchor: Anchor::Signature(
 			SignatureTreatment::NoOffset,
