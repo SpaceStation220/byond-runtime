@@ -34,7 +34,7 @@ env:
   RUST_VERSION: 1.99.1
 
 jobs:
-  verify-and-build-linux:
+  build-linux:
     runs-on: ubuntu-latest
     container: rust:1.99.1-bookworm
     permissions:
@@ -68,56 +68,13 @@ jobs:
           esac
           echo "minor=$minor" >> "$GITHUB_OUTPUT"
 
-      - name: Install 32-bit C++ toolchain and runtime libraries
+      - name: Install 32-bit C++ toolchain
         run: |
           set -euo pipefail
-          dpkg --add-architecture i386
           apt-get update
-          apt-get install -y --no-install-recommends \
-            gcc-multilib g++-multilib \
-            libc6:i386 libstdc++6:i386 zlib1g:i386 libcurl4:i386 \
-            curl unzip make ca-certificates
+          apt-get install -y --no-install-recommends gcc-multilib g++-multilib
           rustup target add i686-unknown-linux-gnu
           rustup component add llvm-tools
-
-      - name: Download and install BYOND 516.${{ steps.ver.outputs.minor }} (temporary)
-        env:
-          BYOND_MINOR: ${{ steps.ver.outputs.minor }}
-        run: |
-          set -euo pipefail
-          if ! { curl -fLsS --retry 3 -H "User-Agent: byond-runtime CI" \
-              "https://www.byond.com/download/build/516/516.${BYOND_MINOR}_byond_linux.zip" \
-              -o /tmp/byond.zip && unzip -qt /tmp/byond.zip; }; then
-            echo "Primary BYOND download failed; trying fallback mirror..."
-            rm -f /tmp/byond.zip
-            curl -fLsS --retry 3 -H "User-Agent: byond-runtime CI" \
-              "https://byond-builds.dm-lang.org/516/516.${BYOND_MINOR}_byond_linux.zip" \
-              -o /tmp/byond.zip
-            unzip -qt /tmp/byond.zip
-          fi
-          rm -rf /tmp/byond_src
-          unzip -q /tmp/byond.zip -d /tmp/byond_src
-          cd /tmp/byond_src/byond
-          sed -i 's|install:|&\n\tmkdir -p $(MAN_DIR)/man6|' Makefile
-          make install
-          rm -rf /tmp/byond.zip /tmp/byond_src
-          ldd_out="$(LD_LIBRARY_PATH=/usr/local/byond/bin ldd \
-            /usr/local/byond/bin/DreamDaemon \
-            /usr/local/byond/bin/DreamMaker \
-            /usr/local/byond/bin/libbyond.so)"
-          if printf '%s\n' "$ldd_out" | grep -q "not found"; then
-            echo "Missing 32-bit runtime libraries for BYOND:" >&2
-            printf '%s\n' "$ldd_out" >&2
-            exit 1
-          fi
-
-      - name: Verify catalog recipes against BYOND 516.${{ steps.ver.outputs.minor }}
-        env:
-          BYOND_MINOR: ${{ steps.ver.outputs.minor }}
-        run: |
-          set -euo pipefail
-          cargo run --locked --target x86_64-unknown-linux-gnu -p byond-catalog --example verify-recipes -- \
-            /usr/local/byond/bin/libbyond.so "$BYOND_MINOR"
 
       - name: Build Linux x86 release libraries
         run: |
@@ -125,19 +82,6 @@ jobs:
           cargo build --release --locked --target i686-unknown-linux-gnu \
             -p byond-memprofile -p datum-refscanner -p byond-speedups -p byond-tracy \
             -p byond-world-cpu
-
-      - name: Run live byond-speedups and hub socket tests
-        env:
-          BYOND_MINOR: ${{ steps.ver.outputs.minor }}
-          CARGO_TARGET_DIR: ${{ github.workspace }}/target
-          ALLOW_FORWARD: ${{ github.event_name == 'workflow_dispatch' && inputs.allow_forward && '1' || '0' }}
-        run: |
-          set -euo pipefail
-          if [ "$ALLOW_FORWARD" = "1" ]; then
-            export BYOND_SPEEDUPS_ALLOW_FORWARD=1
-          fi
-          bash crates/byond-speedups/run_tests.sh --no-build
-          bash crates/byond-speedups/run_hub_socket_test.sh --no-build
 
       - name: Stage libraries, debug info, and checksums
         run: |
@@ -163,20 +107,109 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  test-linux:
+    needs: [build-linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: linux-516.${{ needs.build-linux.outputs.minor }}
+          path: dist
+
+      - name: Install Rust toolchain and 32-bit BYOND runtime libraries
+        run: |
+          set -euo pipefail
+          sudo dpkg --add-architecture i386
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc-multilib \
+            libc6:i386 libstdc++6:i386 zlib1g:i386 libcurl4t64:i386 \
+            curl unzip make ca-certificates strace
+          rustup toolchain install "$RUST_VERSION" --profile minimal --no-self-update
+          rustup default "$RUST_VERSION"
+
+      - name: Download and install BYOND 516.${{ needs.build-linux.outputs.minor }} (temporary)
+        env:
+          BYOND_MINOR: ${{ needs.build-linux.outputs.minor }}
+        run: |
+          set -euo pipefail
+          if ! { curl -fLsS --retry 3 -H "User-Agent: byond-runtime CI" \
+              "https://www.byond.com/download/build/516/516.${BYOND_MINOR}_byond_linux.zip" \
+              -o /tmp/byond.zip && unzip -qt /tmp/byond.zip; }; then
+            echo "Primary BYOND download failed; trying fallback mirror..."
+            rm -f /tmp/byond.zip
+            curl -fLsS --retry 3 -H "User-Agent: byond-runtime CI" \
+              "https://byond-builds.dm-lang.org/516/516.${BYOND_MINOR}_byond_linux.zip" \
+              -o /tmp/byond.zip
+            unzip -qt /tmp/byond.zip
+          fi
+          rm -rf /tmp/byond_src
+          unzip -q /tmp/byond.zip -d /tmp/byond_src
+          cd /tmp/byond_src/byond
+          sed -i 's|install:|&\n\tmkdir -p $(MAN_DIR)/man6|' Makefile
+          sudo make install
+          rm -rf /tmp/byond.zip /tmp/byond_src
+          ldd_out="$(LD_LIBRARY_PATH=/usr/local/byond/bin ldd \
+            /usr/local/byond/bin/DreamDaemon \
+            /usr/local/byond/bin/DreamMaker \
+            /usr/local/byond/bin/libbyond.so)"
+          if printf '%s\n' "$ldd_out" | grep -q "not found"; then
+            echo "Missing 32-bit runtime libraries for BYOND:" >&2
+            printf '%s\n' "$ldd_out" >&2
+            exit 1
+          fi
+
+      - name: Verify catalog recipes against BYOND 516.${{ needs.build-linux.outputs.minor }}
+        env:
+          BYOND_MINOR: ${{ needs.build-linux.outputs.minor }}
+        run: |
+          set -euo pipefail
+          cargo run --locked --target x86_64-unknown-linux-gnu -p byond-catalog --example verify-recipes -- \
+            /usr/local/byond/bin/libbyond.so "$BYOND_MINOR"
+
+      - name: Run live byond-speedups and hub socket tests
+        env:
+          BYOND_MINOR: ${{ needs.build-linux.outputs.minor }}
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+          ALLOW_FORWARD: ${{ github.event_name == 'workflow_dispatch' && inputs.allow_forward && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          mkdir -p target/i686-unknown-linux-gnu/release
+          cp dist/libbyond_speedups.so target/i686-unknown-linux-gnu/release/libbyond_speedups.so
+          if [ "$ALLOW_FORWARD" = "1" ]; then
+            export BYOND_SPEEDUPS_ALLOW_FORWARD=1
+          fi
+          if ! bash crates/byond-speedups/run_tests.sh --no-build; then
+            echo "=== DreamDaemon network diagnostics ===" >&2
+            ulimit -n >&2 || true
+            ip addr >&2 || true
+            stage="${XDG_CACHE_HOME:-$HOME/.cache}/byond-runtime/speedups-test-stage"
+            if [ -f "$stage/speedups-test.dmb" ]; then
+              (cd "$stage" && LD_LIBRARY_PATH=/usr/local/byond/bin timeout -s KILL 10 \
+                strace -f -e trace=network /usr/local/byond/bin/DreamDaemon ./speedups-test.dmb 0 -trusted -invisible -verbose 2>&1 || true) >&2
+            fi
+            exit 1
+          fi
+          bash crates/byond-speedups/run_hub_socket_test.sh --no-build
+
   release:
     if: (github.event_name == 'workflow_dispatch' && inputs.publish_release) || github.ref_type == 'tag'
-    needs: [verify-and-build-linux]
+    needs: [build-linux, test-linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
+          name: linux-516.${{ needs.build-linux.outputs.minor }}
           path: dist
-          merge-multiple: true
       - env:
           GH_TOKEN: ${{ github.token }}
-          MINOR: ${{ needs.verify-and-build-linux.outputs.minor }}
+          MINOR: ${{ needs.build-linux.outputs.minor }}
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
           TARGET_SHA: ${{ github.sha }}
