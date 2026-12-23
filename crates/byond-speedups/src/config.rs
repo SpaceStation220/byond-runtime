@@ -311,4 +311,85 @@ mod tests {
 			.is_err()
 		);
 	}
+
+	#[test]
+	fn parses_all_speedups_keys() {
+		let cfg = parse_toml(
+			r#"
+			[speedups]
+			refcount-split-loads = false
+			var-read-split-loads = "off"
+			integer-truth-test = true
+			hub-socket-guard = "on"
+			turf-var-tail-insert = false
+			icon-frame-share = "off"
+			string-rebuild = "check"
+			map-seen-sweep = "check"
+			map-unchanged-check = "check"
+			map-track-index = "check"
+			map-walk-starts = "check"
+			map-turf-prefetch = "check"
+			map-message-pool-reuse = "check"
+			map-hud-sync = "check"
+			map-image-vis-skip = "check"
+			loc-list-index = "check"
+			proc-name-lookup = "check"
+			procshare = "off"
+			pathfind = "check"
+			sight-cache = "check"
+			overlay-batch = "check"
+			icon-blend = "check"
+			icon-color = "check"
+			icon-extract = "check"
+			icon-rsc = "check"
+			text-ci = "check"
+			turf-slot-hash = "check"
+			appearance-hash = "check"
+			client-notify = "check"
+			"#,
+		)
+		.unwrap();
+
+		for (var, expected) in [
+			("BYOND_SPEEDUPS_REFCOUNT_SPLIT_LOADS", false),
+			("BYOND_SPEEDUPS_VAR_READ_SPLIT_LOADS", false),
+			("BYOND_SPEEDUPS_INTEGER_TRUTH_TEST", true),
+			("BYOND_SPEEDUPS_HUB_SOCKET_GUARD", true),
+			("BYOND_SPEEDUPS_TURF_VAR_TAIL_INSERT", false),
+			("BYOND_SPEEDUPS_ICON_FRAME_SHARE", false),
+		] {
+			assert_eq!(
+				resolve_switch_on(var, None, &cfg).unwrap(),
+				expected,
+				"{var}"
+			);
+		}
+		for (var, expected) in [
+			("BYOND_SPEEDUPS_STRING_REBUILD", Mode::Check),
+			("BYOND_SPEEDUPS_MAP_SEEN_SWEEP", Mode::Check),
+			("BYOND_SPEEDUPS_MAP_UNCHANGED_CHECK", Mode::Check),
+			("BYOND_SPEEDUPS_MAP_TRACK_INDEX", Mode::Check),
+			("BYOND_SPEEDUPS_MAP_WALK_STARTS", Mode::Check),
+			("BYOND_SPEEDUPS_MAP_TURF_PREFETCH", Mode::Check),
+			("BYOND_SPEEDUPS_MAP_MESSAGE_POOL_REUSE", Mode::Check),
+			("BYOND_SPEEDUPS_MAP_HUD_SYNC", Mode::Check),
+			("BYOND_SPEEDUPS_MAP_IMAGE_VIS_SKIP", Mode::Check),
+			("BYOND_SPEEDUPS_LOC_LIST_INDEX", Mode::Check),
+			("BYOND_SPEEDUPS_PROC_NAME_LOOKUP", Mode::Check),
+			("BYOND_SPEEDUPS_PROCSHARE", Mode::Off),
+			("BYOND_SPEEDUPS_PATHFIND", Mode::Check),
+			("BYOND_SPEEDUPS_SIGHT_CACHE", Mode::Check),
+			("BYOND_SPEEDUPS_OVERLAY_BATCH", Mode::Check),
+			("BYOND_SPEEDUPS_ICON_BLEND", Mode::Check),
+			("BYOND_SPEEDUPS_ICON_COLOR", Mode::Check),
+			("BYOND_SPEEDUPS_ICON_EXTRACT", Mode::Check),
+			("BYOND_SPEEDUPS_ICON_RSC", Mode::Check),
+			("BYOND_SPEEDUPS_TEXT_CI", Mode::Check),
+			("BYOND_SPEEDUPS_TURF_SLOT_HASH", Mode::Check),
+			("BYOND_SPEEDUPS_APPEARANCE_HASH", Mode::Check),
+			("BYOND_SPEEDUPS_CLIENT_NOTIFY", Mode::Check),
+		] {
+			assert_eq!(resolve_mode(var, None, &cfg).unwrap(), expected, "{var}");
+		}
+	}
 }

@@ -92,16 +92,22 @@ pub fn byond_module() -> Result<(Module, u32), String> {
 /// For the patches whose replacement bytes were checked on specific builds.
 /// Setting `BYOND_SPEEDUPS_ALLOW_FORWARD=1` opts into running per-patch stock
 /// checks on newer 516 builds during CI testing.
-pub fn require_checked_build(build: u32, patch: &str) -> Result<(), String> {
-	if CHECKED_BUILDS.contains(&build) {
-		return Ok(());
-	}
-	if std::env::var("BYOND_SPEEDUPS_ALLOW_FORWARD").as_deref() == Ok("1") {
+fn require_checked_build_with_forward(
+	build: u32,
+	patch: &str,
+	allow_forward: bool,
+) -> Result<(), String> {
+	if CHECKED_BUILDS.contains(&build) || allow_forward {
 		return Ok(());
 	}
 	Err(format!(
 		"{patch}: only checked on 516.{CHECKED_BUILDS:?}, not 516.{build}"
 	))
+}
+
+pub fn require_checked_build(build: u32, patch: &str) -> Result<(), String> {
+	let allow_forward = std::env::var("BYOND_SPEEDUPS_ALLOW_FORWARD").as_deref() == Ok("1");
+	require_checked_build_with_forward(build, patch, allow_forward)
 }
 
 /// An on/off switch from the environment or `byond-runtime.toml`. Unset means
@@ -404,4 +410,17 @@ pub fn pin_library() -> Result<(), String> {
 	}
 	PINNED.store(true, Relaxed);
 	Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+	use super::require_checked_build_with_forward;
+
+	#[test]
+	fn checked_builds_and_forward_flag() {
+		assert!(require_checked_build_with_forward(1687, "test", false).is_ok());
+		assert!(require_checked_build_with_forward(1694, "test", false).is_ok());
+		assert!(require_checked_build_with_forward(1695, "test", false).is_err());
+		assert!(require_checked_build_with_forward(1695, "test", true).is_ok());
+	}
 }

@@ -1,4 +1,4 @@
-name: Release Linux Runtime
+name: Release Runtime
 
 on:
   pull_request:
@@ -17,8 +17,17 @@ on:
         required: false
         default: true
         type: boolean
+      allow_forward:
+        description: 'Allow forward-testing an unchecked BYOND 516 build (sets BYOND_SPEEDUPS_ALLOW_FORWARD=1)'
+        required: false
+        default: false
+        type: boolean
 
 permissions: {}
+
+defaults:
+  run:
+    shell: bash
 
 env:
   CARGO_TERM_COLOR: always
@@ -37,12 +46,16 @@ jobs:
 
       - name: Determine BYOND minor version
         id: ver
-        shell: bash
+        env:
+          INPUT_BYOND_MINOR: ${{ github.event.inputs.byond_minor }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          if [ -n "${{ github.event.inputs.byond_minor }}" ]; then
-            minor="${{ github.event.inputs.byond_minor }}"
-          elif [ "${{ github.ref_type }}" = "tag" ]; then
-            minor="${GITHUB_REF_NAME#byond-516.}"
+          set -euo pipefail
+          if [ -n "$INPUT_BYOND_MINOR" ]; then
+            minor="$INPUT_BYOND_MINOR"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            minor="${REF_NAME#byond-516.}"
             minor="${minor#byond-}"
           else
             minor="$(sed -n 's/.*CHECKED_BUILDS.*= *&\[\([^]]*\)\].*/\1/p' crates/byond-speedups/src/code.rs | tr ', ' '\n' | grep -E '^[0-9]+$' | sort -n | tail -n1)"
@@ -55,10 +68,15 @@ jobs:
           esac
           echo "minor=$minor" >> "$GITHUB_OUTPUT"
 
-      - name: Install 32-bit C++ toolchain and tools
+      - name: Install 32-bit C++ toolchain and runtime libraries
         run: |
+          set -euo pipefail
+          dpkg --add-architecture i386
           apt-get update
-          apt-get install -y --no-install-recommends gcc-multilib g++-multilib curl unzip make ca-certificates
+          apt-get install -y --no-install-recommends \
+            gcc-multilib g++-multilib \
+            libc6:i386 libstdc++6:i386 zlib1g:i386 libcurl4:i386 \
+            curl unzip make ca-certificates
           rustup target add i686-unknown-linux-gnu
           rustup component add llvm-tools
 
@@ -67,24 +85,43 @@ jobs:
           BYOND_MINOR: ${{ steps.ver.outputs.minor }}
         run: |
           set -euo pipefail
-          curl -fLsS --retry 3 -H "User-Agent: byond-runtime CI" \
-            "https://www.byond.com/download/build/516/516.${BYOND_MINOR}_byond_linux.zip" \
-            -o /tmp/byond.zip
+          if ! { curl -fLsS --retry 3 -H "User-Agent: byond-runtime CI" \
+              "https://www.byond.com/download/build/516/516.${BYOND_MINOR}_byond_linux.zip" \
+              -o /tmp/byond.zip && unzip -qt /tmp/byond.zip; }; then
+            echo "Primary BYOND download failed; trying fallback mirror..."
+            rm -f /tmp/byond.zip
+            curl -fLsS --retry 3 -H "User-Agent: byond-runtime CI" \
+              "https://byond-builds.dm-lang.org/516/516.${BYOND_MINOR}_byond_linux.zip" \
+              -o /tmp/byond.zip
+            unzip -qt /tmp/byond.zip
+          fi
+          rm -rf /tmp/byond_src
           unzip -q /tmp/byond.zip -d /tmp/byond_src
           cd /tmp/byond_src/byond
           sed -i 's|install:|&\n\tmkdir -p $(MAN_DIR)/man6|' Makefile
           make install
           rm -rf /tmp/byond.zip /tmp/byond_src
+          ldd_out="$(LD_LIBRARY_PATH=/usr/local/byond/bin ldd \
+            /usr/local/byond/bin/DreamDaemon \
+            /usr/local/byond/bin/DreamMaker \
+            /usr/local/byond/bin/libbyond.so)"
+          if printf '%s\n' "$ldd_out" | grep -q "not found"; then
+            echo "Missing 32-bit runtime libraries for BYOND:" >&2
+            printf '%s\n' "$ldd_out" >&2
+            exit 1
+          fi
 
       - name: Verify catalog recipes against BYOND 516.${{ steps.ver.outputs.minor }}
         env:
           BYOND_MINOR: ${{ steps.ver.outputs.minor }}
         run: |
+          set -euo pipefail
           cargo run --locked -p byond-catalog --example verify-recipes -- \
             /usr/local/byond/bin/libbyond.so "$BYOND_MINOR"
 
       - name: Build Linux x86 release libraries
         run: |
+          set -euo pipefail
           cargo build --release --locked --target i686-unknown-linux-gnu \
             -p byond-memprofile -p datum-refscanner -p byond-speedups -p byond-tracy \
             -p byond-world-cpu
@@ -92,11 +129,15 @@ jobs:
       - name: Run live byond-speedups and hub socket tests
         env:
           BYOND_MINOR: ${{ steps.ver.outputs.minor }}
-          BYOND_SPEEDUPS_ALLOW_FORWARD: '1'
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target
+          ALLOW_FORWARD: ${{ github.event_name == 'workflow_dispatch' && inputs.allow_forward && '1' || '0' }}
         run: |
           set -euo pipefail
-          bash crates/byond-speedups/run_tests.sh
-          bash crates/byond-speedups/run_hub_socket_test.sh
+          if [ "$ALLOW_FORWARD" = "1" ]; then
+            export BYOND_SPEEDUPS_ALLOW_FORWARD=1
+          fi
+          bash crates/byond-speedups/run_tests.sh --no-build
+          bash crates/byond-speedups/run_hub_socket_test.sh --no-build
 
       - name: Stage libraries, debug info, and checksums
         run: |

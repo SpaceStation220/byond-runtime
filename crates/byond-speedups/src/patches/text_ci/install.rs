@@ -213,4 +213,29 @@ mod tests {
 		assert_eq!(insns[4].mnemonic(), Mnemonic::Jmp);
 		assert_eq!(insns[4].near_branch32(), join as u32);
 	}
+
+	#[test]
+	fn case_site_patch_1694_decodes_cleanly() {
+		let site = 0x103A_330Ausize;
+		let hook = 0x1080_1234usize;
+		let join = site + 0x67;
+		let bytes = build_case_site_patch(site, hook, join, 81);
+		assert_eq!(bytes.len(), 81);
+		let mut dec = Decoder::with_ip(32, &bytes[..17], site as u64, DecoderOptions::NONE);
+		let mut insns = Vec::new();
+		while dec.can_decode() {
+			insns.push(dec.decode());
+		}
+		assert_eq!(insns.len(), 5);
+		assert_eq!(insns[0].mnemonic(), Mnemonic::Sub);
+		assert_eq!(insns[0].immediate8to32(), 0x0C);
+		assert_eq!(insns[1].mnemonic(), Mnemonic::Push);
+		assert_eq!(insns[2].mnemonic(), Mnemonic::Call);
+		assert_eq!(insns[2].near_branch32(), hook as u32);
+		assert_eq!(insns[3].mnemonic(), Mnemonic::Add);
+		assert_eq!(insns[3].immediate8to32(), 0x0C);
+		assert_eq!(insns[4].mnemonic(), Mnemonic::Jmp);
+		assert_eq!(insns[4].near_branch32(), join as u32);
+		assert!(bytes[17..81].iter().all(|&b| b == 0xCC));
+	}
 }

@@ -364,3 +364,14 @@ pub fn summary() -> String {
 		SKIPPED.load(Relaxed),
 	)
 }
+
+#[cfg(test)]
+mod tests {
+	use super::dec_calls;
+
+	#[test]
+	fn dec_calls_matches_checked_builds() {
+		assert_eq!(dec_calls(1687), 803);
+		assert_eq!(dec_calls(1694), 804);
+	}
+}
