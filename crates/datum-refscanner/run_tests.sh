@@ -48,7 +48,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 # Under WSL, CARGO_TARGET_DIR defaults off the 9p mount onto native ext4.
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/refscanner-target}"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/byond-runtime/refscanner-target}"
 
 if [ ! -x "$DM_PATH" ]; then
 	echo "DreamMaker not found at $DM_PATH" >&2
@@ -100,7 +100,7 @@ export LD_LIBRARY_PATH="$CARGO_TARGET_DIR/i686-unknown-linux-gnu/$BUILD_PROFILE:
 # stat() fails with EOVERFLOW on drvfs inode numbers. Stage the crate layout
 # (test/ plus refscanner.dm at its parent) so the test .dme's "..\refscanner.dm"
 # include still resolves after staging.
-TEST_STAGE_DIR="${REFSCANNER_TEST_STAGE_DIR:-$HOME/refscanner-test-stage}"
+TEST_STAGE_DIR="${REFSCANNER_TEST_STAGE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/byond-runtime/refscanner-test-stage}"
 rm -rf "$TEST_STAGE_DIR"
 mkdir -p "$TEST_STAGE_DIR/test"
 cp -a "$SCRIPT_DIR/refscanner.dm" "$TEST_STAGE_DIR/"

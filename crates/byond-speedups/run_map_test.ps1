@@ -16,10 +16,10 @@ if (-not $ctl -or -not (Test-Path $ctl)) { throw "set SEEKER_CTL to the path of 
 $session = 'speedups-map'
 
 $script = (wsl -e wslpath -a ($PSScriptRoot -replace '\\', '/')).Trim() + '/run_map_test.sh'
-wsl -e bash -lc 'rm -f ~/speedups-map/dd.log'
+wsl -e bash -lc 'rm -f "${XDG_CACHE_HOME:-$HOME/.cache}/byond-runtime/speedups-map/dd.log"'
 $hostJob = Start-Job { wsl -e bash -lc "unset RUSTFLAGS; bash $using:script $using:Mode $using:Port $using:Clients" }
 function LogHas([string]$line) {
-	[bool](wsl -e bash -lc "grep -q '$line' ~/speedups-map/dd.log 2>/dev/null && echo yes")
+	[bool](wsl -e bash -lc ("grep -q '$line' " + '"${XDG_CACHE_HOME:-$HOME/.cache}/byond-runtime/speedups-map/dd.log" 2>/dev/null && echo yes'))
 }
 try {
 	for ($i = 0; -not (LogHas 'MAP_TEST waiting'); $i++) {

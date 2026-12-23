@@ -18,7 +18,7 @@ esac
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/speedups-target}"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/byond-runtime/speedups-target}"
 TARGET_SO="$CARGO_TARGET_DIR/i686-unknown-linux-gnu/release/libbyond_speedups.so"
 
 if [ "$NO_BUILD" -eq 0 ]; then

@@ -44,7 +44,7 @@ done
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/speedups-target}"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/byond-runtime/speedups-target}"
 TARGET_SO="$CARGO_TARGET_DIR/i686-unknown-linux-gnu/release/libbyond_speedups.so"
 
 for tool in "$DM_PATH" "$DD_PATH"; do
@@ -64,7 +64,7 @@ if [ ! -f "$TARGET_SO" ]; then
 fi
 
 # DreamMaker on a /mnt/c path silently builds nothing, so stage on native disk.
-STAGE="${SPEEDUPS_TEST_STAGE_DIR:-$HOME/speedups-test-stage}"
+STAGE="${SPEEDUPS_TEST_STAGE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/byond-runtime/speedups-test-stage}"
 rm -rf "$STAGE"
 mkdir -p "$STAGE"
 cp -a "$SCRIPT_DIR/test/." "$STAGE/"

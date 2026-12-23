@@ -5,7 +5,7 @@
 #
 #   ./run_map_test.sh <mode> <port> [clients]
 #
-# The world's log goes to ~/speedups-map/dd.log. Exits non-zero unless the
+# The world's log goes to ${XDG_CACHE_HOME:-~/.cache}/byond-runtime/speedups-map/dd.log. Exits non-zero unless the
 # world prints MAP_TEST_RESULT: PASS.
 set -u
 
@@ -17,13 +17,13 @@ DD_PATH="/usr/local/byond/bin/DreamDaemon"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/speedups-target}"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/byond-runtime/speedups-target}"
 TARGET_SO="$CARGO_TARGET_DIR/i686-unknown-linux-gnu/release/libbyond_speedups.so"
 
 (cd "$REPO_ROOT" && cargo build -q -p byond-speedups --release --target i686-unknown-linux-gnu) || exit 1
 
 # DreamMaker on a /mnt/c path silently builds nothing, so stage on native disk.
-STAGE="$HOME/speedups-map"
+STAGE="${XDG_CACHE_HOME:-$HOME/.cache}/byond-runtime/speedups-map"
 rm -rf "$STAGE"
 mkdir -p "$STAGE"
 cp -a "$SCRIPT_DIR/test/map/." "$STAGE/"
