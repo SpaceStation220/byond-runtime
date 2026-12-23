@@ -3457,6 +3457,102 @@ pub const SPEEDUPS_CATALOG: &[Recipe] = &[
 		hops: &[],
 		extract: Extract::Entry,
 	},
+	Recipe {
+		name: "appearance_tree_clear",
+		versions: SPEEDUPS_RANGE,
+		// `cdecl (AppearanceTree *tree)`: tears down the 236-byte (`0xEC`)
+		// appearance paged pool and RB-tree in bulk on reboot or shutdown.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 57 56 53 83 EC 1C 8B 5C 24 30 8B 4B 14 8B 43 18 85 C9 0F 84 ?? ?? ?? ?? 31 F6 EB \
+			 0A 8D 76 00 83 C6 01 39 CE 73 ?? 8B 14 F0 8D 3C F5 00 00 00 00 85 D2 74 EB 69 4A FC \
+			 EC 00 00 00",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "clients_flag_screen_atom_changed",
+		versions: SPEEDUPS_RANGE,
+		// `regparm(3) (u32 tag, u32 id, u32 appearance_id)`: flags every client
+		// whose `client.screen` holds the atom when `app->screen_loc !=
+		// 0xFFFF`.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 66 0F 6E C0 66 0F 6E CA 57 66 0F 62 C1 56 53 83 EC 2C A1 ?? ?? ?? ?? 0F 29 04 24 \
+			 3B 48 44 0F 83 ?? ?? ?? ?? 8B 40 40 8B 34 88",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "image_notify_clients",
+		versions: SPEEDUPS_RANGE,
+		// `cdecl (u32 image_id)`: builds the type-53 image update packet and
+		// sends it to every client whose `client.images` holds `image_id`.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"57 56 53 83 EC 20 8B 5C 24 30 8D 44 24 18 83 EC 04 6A 0D 53 50 E8 ?? ?? ?? ?? F3 0F \
+			 7E 44 24 24 0F 29 44 24 0C 53 E8 ?? ?? ?? ?? B8 35 00 00 00",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "client_value_set_insert_node",
+		versions: SPEEDUPS_RANGE,
+		// `cdecl (ClientValueSet *set, Node *template) -> Node *`: allocates
+		// and links a new node into a client's `screen` or `images` RB-tree.
+		// Anchored at the call site inside `ClientValueSet::insert` because the
+		// callee's prologue matches other RB-tree instantiations.
+		anchor: Anchor::Signature(
+			SignatureTreatment::OffsetByCall,
+			"E8 ?? ?? ?? ?? 83 C4 10 89 C2 31 C0 85 D2 74 CB 83 EC 08 FF 74 24 24 FF 74 24 24 E8 \
+			 ?? ?? ?? ?? 5A 59 FF 74 24 0C",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "client_value_set_remove",
+		versions: SPEEDUPS_RANGE,
+		// `cdecl (ClientValueSet *set, u32 tag, u32 data) -> i32`: removes a
+		// key from a `ClientValueSet` and decrements its refcounts.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"56 53 83 EC 44 8B 74 24 50 F3 0F 7E 44 24 54 8B 1E 66 0F D6 44 24 30 85 DB 75 12 EB \
+			 63 8D 76 00 0F 9F C0 0F B6 C0 8B 1C",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "client_value_set_take",
+		versions: SPEEDUPS_RANGE,
+		// `cdecl (ClientValueSet *set, u32 tag, u32 data, Value *out) -> i32`:
+		// moves the value out, zeroes the node key, and erases it.
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"56 53 83 EC 34 8B 74 24 40 F3 0F 7E 44 24 44 8B 1E 66 0F D6 44 24 20 85 DB 75 12 EB \
+			 73 8D 76 00 0F 9F C0 0F B6 C0 8B 1C",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
+	Recipe {
+		name: "client_value_set_clear",
+		versions: SPEEDUPS_RANGE,
+		// `cdecl (ClientValueSet *set)`: clears every live entry and frees all
+		// pool pages of a `ClientValueSet` (used by `.Cut()`, `= null`, and
+		// `Client::~Client`).
+		anchor: Anchor::Signature(
+			SignatureTreatment::NoOffset,
+			"55 57 56 53 83 EC 2C 8B 74 24 40 8B 46 14 8B 5E 18 89 04 24 85 C0 0F 84 ?? ?? ?? ?? \
+			 8B 4E 20 31 FF 8B 04 FB 85 C9 0F 84",
+		),
+		hops: &[],
+		extract: Extract::Entry,
+	},
 	// Icon extraction and lazy materialization targets (516.1687 Linux).
 	Recipe {
 		name: "icon_ops_eval",

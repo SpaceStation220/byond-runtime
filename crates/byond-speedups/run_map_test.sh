@@ -37,6 +37,8 @@ export SPEEDUPS_MAP_MODE="$MODE" SPEEDUPS_MAP_CLIENTS="$CLIENTS"
 for patch in SEEN_SWEEP UNCHANGED_CHECK TRACK_INDEX WALK_STARTS TURF_PREFETCH MESSAGE_POOL_REUSE HUD_SYNC IMAGE_VIS_SKIP; do
 	export "BYOND_SPEEDUPS_MAP_$patch=$MODE"
 done
+export BYOND_SPEEDUPS_APPEARANCE_HASH="$MODE"
+export BYOND_SPEEDUPS_CLIENT_NOTIFY="$MODE"
 # the world waits for its clients, so this also bounds a client that never joins
 timeout -s KILL 300 "$DD_PATH" ./map-test.dmb "$PORT" -trusted -invisible >dd.log 2>&1
 grep -E "^(MAP_TEST|byond-speedups:)" dd.log

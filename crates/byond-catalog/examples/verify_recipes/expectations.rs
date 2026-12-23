@@ -8002,6 +8002,41 @@ pub const EXPECT_LINUX: &[Expect] = &[
 		expected: &[(1687, 0x417B60)],
 	},
 	Expect {
+		name: "appearance_tree_clear",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x419390)],
+	},
+	Expect {
+		name: "clients_flag_screen_atom_changed",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x2DB800)],
+	},
+	Expect {
+		name: "image_notify_clients",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x359C50)],
+	},
+	Expect {
+		name: "client_value_set_insert_node",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x42E060)],
+	},
+	Expect {
+		name: "client_value_set_remove",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x42CF80)],
+	},
+	Expect {
+		name: "client_value_set_take",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x42D040)],
+	},
+	Expect {
+		name: "client_value_set_clear",
+		kind: ExpectKind::Rva,
+		expected: &[(1687, 0x42D0E0)],
+	},
+	Expect {
 		name: "icon_ops_eval",
 		kind: ExpectKind::Rva,
 		expected: &[(1687, 0x573ED0)],

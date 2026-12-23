@@ -36,6 +36,10 @@ DreamDaemon speed patches that have nothing to do with compiling procs, all on
   `lowertext` (`text_ci`);
 - an open-addressed hash table and O(1) free-slot stack replacing BYOND's fixed
   1,024-bucket `turf_slot_intern_hash` and linear free-slot scan (`turf_slot_hash`);
+- a shadow hash table for `appearance_intern`'s global red-black tree (`appearance_hash`,
+  `BYOND_SPEEDUPS_APPEARANCE_HASH`);
+- reverse owner indices for `clients_flag_screen_atom_changed` and `image_notify_clients`
+  (`client_notify`, `BYOND_SPEEDUPS_CLIENT_NOTIFY`);
 - not a speedup: a guard against innocent players being dropped with "Sequence number N
   expected but 42 received" (a rewrite of dmfast's `hubsock` that covers more sites).
 

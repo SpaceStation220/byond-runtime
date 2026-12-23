@@ -36,6 +36,10 @@
 //!   `uppertext`, and `lowertext` (`patches::text_ci`);
 //! - an open-addressed hash table replacing BYOND's fixed 1,024-bucket turf
 //!   slot hash and linear free-slot scan (`patches::turf_slot_hash`);
+//! - a shadow hash table for `appearance_intern`'s global red-black tree
+//!   (`patches::appearance_hash`);
+//! - reverse owner indices for `clients_flag_screen_atom_changed` and
+//!   `image_notify_clients` (`patches::client_notify`);
 //! - not a speedup: a guard that stops a stale player connection from taking
 //!   over the hub connection's socket, which drops other players with a
 //!   sequence number error (`patches::hub_socket_guard`).

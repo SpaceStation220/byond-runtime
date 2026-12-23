@@ -544,12 +544,13 @@
 	var/icon_rsc = speedups_icon_rsc()
 	var/text_ci = speedups_text_ci()
 	var/turf_slot_hash = speedups_turf_slot_hash()
+	var/appearance_hash = speedups_appearance_hash()
 
 	var/stats = call_ext(speedups_dll(), "byond_speedups_stats")()
 	world.log << "SPEEDUPS_TEST_MODE: [mode]"
 	world.log << "SPEEDUPS_TEST_STATS: [stats]"
 	world.log << "SPEEDUPS_TEST_LOOKUPS: [count] strings, [misses] not found again"
-	world.log << "SPEEDUPS_TEST_DIGEST: [speedups_digest()];[views];[turf_vars];[proc_names];[icons];[pathfind];[sight_cache];[overlay_batch];[icon_blend];[icon_color];[icon_extract];[icon_rsc];[text_ci];[turf_slot_hash]"
+	world.log << "SPEEDUPS_TEST_DIGEST: [speedups_digest()];[views];[turf_vars];[proc_names];[icons];[pathfind];[sight_cache];[overlay_batch];[icon_blend];[icon_color];[icon_extract];[icon_rsc];[text_ci];[turf_slot_hash];[appearance_hash]"
 
 	var/failures = 0
 	failures += speedups_expect(misses == 0, "[misses] of [count] strings were not found again")
@@ -677,10 +678,23 @@
 			failures += speedups_expect(speedups_stat(stats, "turf_slot_hash_free_reused") > 0, "turf_slot_hash reused 0 freed slots")
 		if(mode == "check")
 			failures += speedups_expect(speedups_stat(stats, "turf_slot_hash_checked") > 0, "turf_slot_hash checked 0 calls in check mode")
+		failures += speedups_expect(speedups_stat(stats, "appearance_hash_installed") == 1, "appearance_hash did not install")
+		failures += speedups_expect(speedups_stat(stats, "appearance_hash_hits") > 0, "appearance_hash had 0 hits")
+		failures += speedups_expect(speedups_stat(stats, "appearance_hash_misses") > 0, "appearance_hash had 0 misses")
+		failures += speedups_expect(speedups_stat(stats, "appearance_hash_frees") > 0, "appearance_hash saw 0 frees")
+		failures += speedups_expect(speedups_stat(stats, "appearance_hash_mismatched") == 0, "appearance_hash disagreed with stock")
+		if(mode == "check")
+			failures += speedups_expect(speedups_stat(stats, "appearance_hash_checked") > 0, "appearance_hash checked 0 calls in check mode")
+		failures += speedups_expect(speedups_stat(stats, "client_notify_installed") == 1, "client_notify did not install")
+		failures += speedups_expect(speedups_stat(stats, "client_notify_image_empty") > 0, "client_notify saw 0 empty image notifies")
+		failures += speedups_expect(speedups_stat(stats, "client_notify_mismatched") == 0, "client_notify disagreed with stock")
 	else
 		failures += speedups_expect(speedups_stat(stats, "turf_slot_hash_installed") == 0, "turf_slot_hash installed when off")
 		failures += speedups_expect(speedups_stat(stats, "turf_slot_hash_hits") == 0, "turf_slot_hash counted hits when off")
 		failures += speedups_expect(speedups_stat(stats, "turf_slot_hash_misses") == 0, "turf_slot_hash counted misses when off")
+		failures += speedups_expect(speedups_stat(stats, "appearance_hash_installed") == 0, "appearance_hash installed when off")
+		failures += speedups_expect(speedups_stat(stats, "appearance_hash_hits") == 0, "appearance_hash counted hits when off")
+		failures += speedups_expect(speedups_stat(stats, "client_notify_installed") == 0, "client_notify installed when off")
 		failures += speedups_expect(speedups_stat(stats, "icon_blend_installed") == 0, "icon_blend installed when off")
 		failures += speedups_expect(speedups_stat(stats, "icon_blend_icon_hits") == 0, "icon_blend counted icon hits when off")
 		failures += speedups_expect(speedups_stat(stats, "icon_blend_col_hits") == 0, "icon_blend counted col hits when off")
@@ -749,6 +763,9 @@
 		failures += speedups_expect(speedups_stat(stats, "sight_cache_mismatches") == 0, "sight_cache mismatched after reboot")
 		failures += speedups_expect(speedups_stat(stats, "turf_slot_hash_resets") > 0, "turf_slot_hash did not reset on world teardown")
 		failures += speedups_expect(speedups_stat(stats, "turf_slot_hash_mismatched") == 0, "turf_slot_hash mismatched after reboot")
+		failures += speedups_expect(speedups_stat(stats, "appearance_hash_resets") > 0, "appearance_hash did not reset on world teardown")
+		failures += speedups_expect(speedups_stat(stats, "appearance_hash_mismatched") == 0, "appearance_hash mismatched after reboot")
+		failures += speedups_expect(speedups_stat(stats, "client_notify_mismatched") == 0, "client_notify mismatched after reboot")
 	failures += speedups_procshare_stats(mode, stats)
 	if(mode != "off")
 		failures += speedups_expect(speedups_stat(stats, "procshare_merges") > 0, "no table was merged through procshare after the reboot")
@@ -1431,3 +1448,92 @@
 	rows += "ddmi=[jointext(ddmi_samples, ",")]"
 
 	return "icon_rsc [length(rows)] [md5(jointext(rows, ";"))]"
+
+// Exercises `appearance_hash` across all field types compared by
+// `appearance_compare`: strings, signed zero & fractional floats, transform
+// matrices on/off, color string vs color matrix vs null, overlays/underlays/
+// filters, vis_flags, mouse_*_pointer Values (number/string/icon), and freeing
+// + reusing appearance ids. Also writes to an unowned `/image` so
+// `client_notify_image_empty` runs even headless.
+/proc/speedups_appearance_hash()
+	var/list/rows = list()
+	var/turf/T = locate(3, 3, 1)
+	var/obj/a = new /obj/speedups_thing(T)
+	var/obj/b = new /obj/speedups_thing(T)
+	var/zero = text2num("0")
+
+	// Signed zero float canonicalization (+0.0 vs -0.0) on layer/plane
+	a.layer = zero
+	b.layer = -zero
+	a.plane = zero
+	b.plane = -zero
+	a.layer = 4.25
+	b.layer = 4.25
+	a.plane = -1.5
+	b.plane = -1.5
+
+	// Strings & screen_loc & vis_flags
+	a.name = "probe_app"
+	b.name = "probe_app"
+	a.maptext = "hello"
+	b.maptext = "hello"
+	a.vis_flags = VIS_INHERIT_ID | VIS_INHERIT_LAYER
+	b.vis_flags = VIS_INHERIT_ID | VIS_INHERIT_LAYER
+
+	// Transform matrix on/off
+	var/matrix/M = matrix()
+	M.Scale(1.5, 0.75)
+	M.Turn(30)
+	a.transform = M
+	b.transform = M
+	rows += "xf=[a.layer]/[a.plane]/[a.vis_flags]"
+
+	// Color string vs color matrix vs null
+	var/list/cm = list(1,0,0,0, 0,0.8,0,0, 0,0,0.6,0, 0,0,0,1, 0.1,0,0,0)
+	a.color = "#ff8844"
+	b.color = "#ff8844"
+	a.color = cm
+	b.color = cm
+	a.color = null
+	b.color = null
+
+	// Overlays, underlays, filters
+	var/image/ov = image('speedups.dmi', icon_state = "base")
+	ov.alpha = 200
+	ov.pixel_x = 3
+	a.overlays += ov
+	b.overlays += ov
+	a.underlays += ov
+	b.underlays += ov
+	a.filters = filter(type = "drop_shadow", x = 1, y = 1, size = 2, color = "#000000")
+	b.filters = filter(type = "drop_shadow", x = 1, y = 1, size = 2, color = "#000000")
+
+	// mouse_*_pointer Values (number, string, icon) at +116/+124/+132
+	a.mouse_over_pointer = MOUSE_HAND_POINTER
+	b.mouse_over_pointer = MOUSE_HAND_POINTER
+	a.mouse_drag_pointer = 'speedups.dmi'
+	b.mouse_drag_pointer = 'speedups.dmi'
+	a.mouse_drop_pointer = MOUSE_DROP_POINTER
+	b.mouse_drop_pointer = MOUSE_DROP_POINTER
+	rows += "ptr=[a.mouse_over_pointer]/[b.mouse_over_pointer]"
+
+	// Free and reuse appearance ids via churn + repeat
+	var/list/churn = list()
+	for(var/i in 1 to 200)
+		var/obj/c = new /obj/speedups_thing(T)
+		c.maptext = "churn_[i]"
+		c.pixel_x = i
+		churn += c
+	for(var/obj/c as anything in churn)
+		del(c)
+	churn.Cut()
+	for(var/i in 1 to 200)
+		a.maptext = "churn_[i]"
+		a.pixel_x = i
+		b.maptext = "churn_[i]"
+		b.pixel_x = i
+	rows += "reuse=[a.maptext]/[b.pixel_x]"
+
+	del(a)
+	del(b)
+	return "appearance_hash [length(rows)] [md5(jointext(rows, ";"))]"

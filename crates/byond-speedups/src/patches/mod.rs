@@ -4,6 +4,10 @@
 //! forwards world-reboot resets, and collects the `byond_speedups_stats` line.
 
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
+mod appearance_hash;
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
+mod client_notify;
+#[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod hub_socket_guard;
 #[cfg(all(target_os = "linux", target_arch = "x86"))]
 mod icon_blend;
@@ -70,6 +74,8 @@ pub fn install_all() -> Result<(), String> {
 		icon_rsc::install(&ctx),
 		text_ci::install(&ctx),
 		turf_slot_hash::install(&ctx),
+		appearance_hash::install(&ctx),
+		client_notify::install(&ctx),
 	]
 	.into_iter()
 	.chain(map_send::install(&ctx))
@@ -97,6 +103,7 @@ pub fn on_reboot() {
 	sight_cache::on_reboot();
 	map_send::on_reboot();
 	icon_rsc::on_reboot();
+	client_notify::on_reboot();
 }
 
 pub fn summary() -> String {
@@ -121,6 +128,8 @@ pub fn summary() -> String {
 		icon_rsc::summary(),
 		text_ci::summary(),
 		turf_slot_hash::summary(),
+		appearance_hash::summary(),
+		client_notify::summary(),
 	]
 	.join(" ");
 	#[cfg(not(all(target_os = "linux", target_arch = "x86")))]

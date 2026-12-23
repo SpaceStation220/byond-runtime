@@ -186,6 +186,22 @@
 					C.screen += temp_hud
 				if(tick == 85)
 					C.screen -= temp_hud
+				if(tick == 90)
+					// Exercise unattached screen_loc write + del(screen_obj) + image write + del(image)
+					var/obj/hud_item/unattached = new /obj/hud_item
+					unattached.alpha = 180
+					var/obj/hud_item/doomed_hud = new /obj/hud_item
+					C.screen += doomed_hud
+					doomed_hud.alpha = 150
+					del(doomed_hud)
+					del(unattached)
+					var/image/unowned_img = image(loc = vis_anchor)
+					unowned_img.alpha = 180
+					var/image/doomed_img = image(loc = vis_anchor)
+					C.images += doomed_img
+					doomed_img.alpha = 150
+					del(doomed_img)
+					del(unowned_img)
 			// Exercise client.images vis_contents skip:
 			// - ticks 1..99 and 185..200: 0 active images (skip stub)
 			// - ticks 100..149: 1 active image per client (targeted RB-tree walk)
@@ -253,5 +269,13 @@
 		failures += map_expect(map_stat(stats, "map_hud_sync_unchanged") > 0, "no unchanged hud sync hit")
 		failures += map_expect(map_stat(stats, "map_hud_sync_in_place") > 0, "no in-place hud sync hit")
 		failures += map_expect(map_stat(stats, "map_image_vis_skip_max_active") >= 100, "expected >=100 active vis_contents images recorded")
+		failures += map_expect(map_stat(stats, "appearance_hash_installed") == 1, "appearance_hash did not install")
+		failures += map_expect(map_stat(stats, "appearance_hash_mismatched") == 0, "appearance_hash mismatched")
+		failures += map_expect(map_stat(stats, "client_notify_installed") == 1, "client_notify did not install")
+		failures += map_expect(map_stat(stats, "client_notify_screen_empty") > 0, "client_notify saw 0 empty screen notifies")
+		failures += map_expect(map_stat(stats, "client_notify_screen_hit") > 0, "client_notify saw 0 screen hits")
+		failures += map_expect(map_stat(stats, "client_notify_image_empty") > 0, "client_notify saw 0 empty image notifies")
+		failures += map_expect(map_stat(stats, "client_notify_image_hit") > 0, "client_notify saw 0 image hits")
+		failures += map_expect(map_stat(stats, "client_notify_mismatched") == 0, "client_notify mismatched")
 	world.log << "MAP_TEST_RESULT: [failures ? "FAIL [failures]" : "PASS"]"
 	shutdown()

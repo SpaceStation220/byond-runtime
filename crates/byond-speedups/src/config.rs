@@ -51,6 +51,8 @@ pub(crate) struct SpeedupsConfig {
 	icon_rsc: Option<ModeValue>,
 	text_ci: Option<ModeValue>,
 	turf_slot_hash: Option<ModeValue>,
+	appearance_hash: Option<ModeValue>,
+	client_notify: Option<ModeValue>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -153,6 +155,8 @@ impl SpeedupsConfig {
 			"BYOND_SPEEDUPS_ICON_RSC" => self.icon_rsc,
 			"BYOND_SPEEDUPS_TEXT_CI" => self.text_ci,
 			"BYOND_SPEEDUPS_TURF_SLOT_HASH" => self.turf_slot_hash,
+			"BYOND_SPEEDUPS_APPEARANCE_HASH" => self.appearance_hash,
+			"BYOND_SPEEDUPS_CLIENT_NOTIFY" => self.client_notify,
 			_ => None,
 		};
 		value.map(|v| v.0)
