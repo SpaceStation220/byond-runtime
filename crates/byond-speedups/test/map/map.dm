@@ -149,6 +149,8 @@
 	var/obj/thing/hud_vis_child = new /obj/thing
 	var/obj/thing/img_vis_child = new /obj/thing
 	var/obj/hud_item/temp_hud = new /obj/hud_item
+	var/list/image/global_vis_images = list()
+	var/turf/vis_anchor = locate(8, 8, 1)
 	for(var/tick in 1 to SEND_TICKS)
 		for(var/obj/thing/mover/M as anything in movers)
 			M.act(tick)
@@ -184,15 +186,35 @@
 					C.screen += temp_hud
 				if(tick == 85)
 					C.screen -= temp_hud
-			// Exercise client.images vis_contents skip: empty (ticks 1..99 and 150..200),
-			// targeted RB-tree walk with 1 active image (ticks 100..149).
-			if(length(P.hud_images) >= 2)
+			// Exercise client.images vis_contents skip:
+			// - ticks 1..99 and 185..200: 0 active images (skip stub)
+			// - ticks 100..149: 1 active image per client (targeted RB-tree walk)
+			// - ticks 150..184: 100+ active images (bitset pool scan, with a hole
+			//   removed from the middle of client.images on tick 160)
+			if(length(P.hud_images) >= 4)
 				if(tick == 100)
 					var/image/I1 = P.hud_images[1]
 					I1.vis_contents += img_vis_child
 				if(tick == 150)
+					var/image/I2 = P.hud_images[3]
+					I2.vis_contents += img_vis_child
+				if(tick == 160)
+					C.images -= P.hud_images[2]
+				if(tick == 185)
 					var/image/I1 = P.hud_images[1]
+					var/image/I2 = P.hud_images[3]
 					I1.vis_contents -= img_vis_child
+					I2.vis_contents -= img_vis_child
+					C.images += P.hud_images[2]
+		if(tick == 150)
+			for(var/i in 1 to 100)
+				var/image/G = image(loc = vis_anchor)
+				G.vis_contents += img_vis_child
+				global_vis_images += G
+		if(tick == 185)
+			for(var/image/G as anything in global_vis_images)
+				G.vis_contents -= img_vis_child
+			global_vis_images.Cut()
 		sleep(world.tick_lag)
 
 	var/stats = call_ext(speedups_dll(), "byond_speedups_stats")()
@@ -219,6 +241,7 @@
 		failures += map_expect(map_stat(stats, "map_image_vis_skip_checked") > 0, "no image vis check ran")
 		failures += map_expect(map_stat(stats, "map_image_vis_skip_skipped") > 0, "no empty image vis walk was skipped")
 		failures += map_expect(map_stat(stats, "map_image_vis_skip_targeted") > 0, "no targeted image vis walk ran")
+		failures += map_expect(map_stat(stats, "map_image_vis_skip_bitset") > 0, "no bitset image vis walk ran")
 		if(wanted > 1)
 			// the pool keep and hud sync run on the game thread, so they have no worker count
 			for(var/patch in patches - list("map_message_pool_reuse", "map_hud_sync"))
@@ -229,6 +252,6 @@
 	if(mode != "off")
 		failures += map_expect(map_stat(stats, "map_hud_sync_unchanged") > 0, "no unchanged hud sync hit")
 		failures += map_expect(map_stat(stats, "map_hud_sync_in_place") > 0, "no in-place hud sync hit")
-		failures += map_expect(map_stat(stats, "map_image_vis_skip_max_active") >= 1, "no active vis_contents image was recorded")
+		failures += map_expect(map_stat(stats, "map_image_vis_skip_max_active") >= 100, "expected >=100 active vis_contents images recorded")
 	world.log << "MAP_TEST_RESULT: [failures ? "FAIL [failures]" : "PASS"]"
 	shutdown()
