@@ -18,32 +18,41 @@ const FINDTEXT_ENTRY_MASK: &str = "55 57 89 CF 56 53 89 C3 83 EC 48 8B 44 24 64 
 const REPLACETEXT_ENTRY_MASK: &str = "55 89 E5 57 56 53 89 CB 81 EC C8 00 00 00";
 
 /// 94 bytes at `uppertext_site` (`0x3994AD`..`0x39950B`) and `lowertext_site`
-/// (`0x39A024`..`0x39A082`): `strdup`, UTF-8 branch `je`, then
-/// `islower/isupper`
-/// + `toupper/tolower` loop ending in `jmp` to `sub_2E2AC0`.
+/// (`0x39A024`..`0x39A082`) on 516.1687: `strdup`, UTF-8 branch `je`, then
+/// `islower/isupper` + `toupper/tolower` loop ending in `jmp` to `sub_2E2AC0`.
 const CASE_SITE_STOCK_MASK: &str = "\
 83 EC 0C 50 E8 ?? ?? ?? ?? 83 C4 10 80 7F 1C 02 89 85 48 FB FF FF 0F 84 ?? ?? ?? ?? 89 C6 0F B6 00 \
                                     84 C0 0F 84 ?? ?? ?? ?? 83 EC 0C 0F BE D8 53 E8 ?? ?? ?? ?? \
                                     83 C4 10 85 C0 0F 84 ?? ?? ?? ?? 83 EC 0C 83 C6 01 53 E8 ?? \
                                     ?? ?? ?? 83 C4 10 88 46 FF 0F B6 06 84 C0 75 D0 E9 ?? ?? ?? ??";
 
-/// First 15 bytes at the UTF-8 branch (`0x3A0DFF` / `0x3A0AD3`):
-/// `sub esp, 0Ch; push [ebp-4B8h]; call utf8_to_{upper,lower}_inplace; add esp,
-/// 10h`.
+/// 81 bytes at `uppertext_site` (`0x3A330A`) and `lowertext_site` (`0x3A3428`)
+/// on 516.1694: same loop, folded directly into `get_string_id` at `+0x51` and
+/// join at `+0x67`, with the local slot shifted from `[ebp-0x4B8]` to
+/// `[ebp-0x4E8]`.
+const CASE_SITE_STOCK_MASK_1694: &str = "\
+83 EC 0C 50 E8 ?? ?? ?? ?? 83 C4 10 80 7F 1C 02 89 85 18 FB FF FF 0F 84 ?? ?? ?? ?? 89 C6 0F B6 00 \
+                                         84 C0 74 2C 83 EC 0C 0F BE D8 53 E8 ?? ?? ?? ?? 83 C4 10 \
+                                         85 C0 74 55 83 EC 0C 83 C6 01 53 E8 ?? ?? ?? ?? 83 C4 10 \
+                                         88 46 FF 0F B6 06 84 C0 75 D4";
+
+/// First 15 bytes at the UTF-8 branch (`0x3A0DFF` / `0x3A0AD3` on 1687).
 const UTF8_BRANCH_MASK: &str = "83 EC 0C FF B5 48 FB FF FF E8 ?? ?? ?? ?? 83 C4 10";
+const UTF8_BRANCH_MASK_1694: &str = "83 EC 0C FF B5 18 FB FF FF E8 ?? ?? ?? ?? 83 C4 10";
 
-/// 23 bytes at `join_target` (`0x3A0E26` / `0x3A0AFA`):
-/// `lea edi, [ebp-490h]; push 6; push eax; push edi; call make_typed_value;
-/// movq xmm0, [ebp-490h]`.
+/// 23 bytes at `join_target`: `lea edi, [ebp-X]; push 6; push eax; push edi;
+/// call make_typed_value; movq xmm0, [ebp-X]`.
 const CASE_JOIN_MASK: &str = "8D BD 70 FB FF FF 6A 06 50 57 E8 ?? ?? ?? ?? F3 0F 7E 85 70 FB FF FF";
+const CASE_JOIN_MASK_1694: &str =
+	"8D BD 40 FB FF FF 6A 06 50 57 E8 ?? ?? ?? ?? F3 0F 7E 85 40 FB FF FF";
 
-/// Builds the 94-byte replacement for `uppertext_site` / `lowertext_site`.
+/// Builds the replacement for `uppertext_site` / `lowertext_site`.
 /// Entry state: `esp = orig_esp` (16-byte aligned), `edi = StringEntry*`.
 /// Exit state at `join_target`: `esp = orig_esp - 4`, `eax = new_string_id`.
-fn build_case_site_patch(site: usize, hook_target: usize, join_target: usize) -> [u8; 94] {
+fn build_case_site_patch(site: usize, hook_target: usize, join_target: usize, len: usize) -> Vec<u8> {
 	let call_disp = rel32(site + 4, hook_target);
 	let jmp_disp = rel32(site + 12, join_target);
-	let mut code = [0xCCu8; 94];
+	let mut code = vec![0xCCu8; len];
 	#[rustfmt::skip]
 	let head: [u8; 17] = [
 		0x83, 0xEC, 0x0C,                                     // sub esp, 0Ch
@@ -92,18 +101,31 @@ pub fn install(ctx: &InstallCtx) -> Result<(), String> {
 		REPLACETEXT_ENTRY_MASK,
 		"replacetext_impl entry",
 	)?;
-	expect_mask(uppertext_site, CASE_SITE_STOCK_MASK, "uppertext_site")?;
-	expect_mask(lowertext_site, CASE_SITE_STOCK_MASK, "lowertext_site")?;
+	let (site_mask, utf8_mask, join_mask, patch_len) = if build >= 1694 {
+		(
+			CASE_SITE_STOCK_MASK_1694,
+			UTF8_BRANCH_MASK_1694,
+			CASE_JOIN_MASK_1694,
+			81,
+		)
+	} else {
+		(CASE_SITE_STOCK_MASK, UTF8_BRANCH_MASK, CASE_JOIN_MASK, 94)
+	};
+	expect_mask(uppertext_site, site_mask, "uppertext_site")?;
+	expect_mask(lowertext_site, site_mask, "lowertext_site")?;
 
 	let upper_utf8_branch = branch_target(uppertext_site + 0x16);
 	let lower_utf8_branch = branch_target(lowertext_site + 0x16);
-	expect_mask(upper_utf8_branch, UTF8_BRANCH_MASK, "uppertext utf8 branch")?;
-	expect_mask(lower_utf8_branch, UTF8_BRANCH_MASK, "lowertext utf8 branch")?;
+	expect_mask(upper_utf8_branch, utf8_mask, "uppertext utf8 branch")?;
+	expect_mask(lower_utf8_branch, utf8_mask, "lowertext utf8 branch")?;
 
-	let upper_join = upper_utf8_branch + 0x27;
-	let lower_join = lower_utf8_branch + 0x27;
-	expect_mask(upper_join, CASE_JOIN_MASK, "uppertext join")?;
-	expect_mask(lower_join, CASE_JOIN_MASK, "lowertext join")?;
+	let (upper_join, lower_join) = if build >= 1694 {
+		(uppertext_site + 0x67, lowertext_site + 0x67)
+	} else {
+		(upper_utf8_branch + 0x27, lower_utf8_branch + 0x27)
+	};
+	expect_mask(upper_join, join_mask, "uppertext join")?;
+	expect_mask(lower_join, join_mask, "lowertext join")?;
 
 	let utf8_to_upper_addr = rel32_target(upper_utf8_branch + 9);
 	let utf8_to_lower_addr = rel32_target(lower_utf8_branch + 9);
@@ -112,11 +134,13 @@ pub fn install(ctx: &InstallCtx) -> Result<(), String> {
 		uppertext_site,
 		hook_uppertext as *const () as usize,
 		upper_join,
+		patch_len,
 	);
 	let lower_patch = build_case_site_patch(
 		lowertext_site,
 		hook_lowertext as *const () as usize,
 		lower_join,
+		patch_len,
 	);
 
 	ctx.pin_library()?;
@@ -172,7 +196,7 @@ mod tests {
 		let site = 0x1039_94ADusize;
 		let hook = 0x1080_1234usize;
 		let join = 0x103A_0E26usize;
-		let bytes = build_case_site_patch(site, hook, join);
+		let bytes = build_case_site_patch(site, hook, join, 94);
 		let mut dec = Decoder::with_ip(32, &bytes[..17], site as u64, DecoderOptions::NONE);
 		let mut insns = Vec::new();
 		while dec.can_decode() {

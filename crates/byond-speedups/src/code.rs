@@ -10,8 +10,9 @@ use std::{
 	sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed},
 };
 
-/// The build every exact-byte check in the code patches was read on.
+/// Builds the checked-build list accepted by default.
 pub const CHECKED_BUILD: u32 = 1687;
+pub const CHECKED_BUILDS: &[u32] = &[1687, 1694];
 
 /// The opcode of a `call rel32`.
 pub const CALL: u8 = 0xE8;
@@ -88,13 +89,18 @@ pub fn byond_module() -> Result<(Module, u32), String> {
 	Ok((module, build))
 }
 
-/// For the patches whose replacement bytes were checked on one build only.
+/// For the patches whose replacement bytes were checked on specific builds.
+/// Setting `BYOND_SPEEDUPS_ALLOW_FORWARD=1` opts into running per-patch stock
+/// checks on newer 516 builds during CI testing.
 pub fn require_checked_build(build: u32, patch: &str) -> Result<(), String> {
-	if build == CHECKED_BUILD {
+	if CHECKED_BUILDS.contains(&build) {
+		return Ok(());
+	}
+	if std::env::var("BYOND_SPEEDUPS_ALLOW_FORWARD").as_deref() == Ok("1") {
 		return Ok(());
 	}
 	Err(format!(
-		"{patch}: only checked on 516.{CHECKED_BUILD}, not 516.{build}"
+		"{patch}: only checked on 516.{CHECKED_BUILDS:?}, not 516.{build}"
 	))
 }
 

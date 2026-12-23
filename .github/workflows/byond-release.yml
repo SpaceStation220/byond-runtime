@@ -1,0 +1,130 @@
+name: BYOND Release
+
+on:
+  push:
+    tags: ['byond-*']
+  workflow_dispatch:
+    inputs:
+      byond_minor:
+        description: 'BYOND 516 minor build number to verify and package'
+        required: true
+        default: '1694'
+        type: string
+
+permissions: {}
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_VERSION: 1.99.1
+
+jobs:
+  verify-and-build-linux:
+    runs-on: ubuntu-latest
+    container: rust:1.99.1-bookworm
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Determine BYOND minor version
+        id: ver
+        shell: bash
+        run: |
+          if [ -n "${{ github.event.inputs.byond_minor }}" ]; then
+            minor="${{ github.event.inputs.byond_minor }}"
+          else
+            minor="${GITHUB_REF_NAME#byond-516.}"
+            minor="${minor#byond-}"
+          fi
+          case "$minor" in
+            ''|*[!0-9]*)
+              echo "Invalid BYOND minor version: $minor" >&2
+              exit 1
+              ;;
+          esac
+          echo "minor=$minor" >> "$GITHUB_OUTPUT"
+
+      - name: Install 32-bit C++ toolchain and tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends gcc-multilib g++-multilib curl unzip make ca-certificates
+          rustup target add i686-unknown-linux-gnu
+          rustup component add llvm-tools
+
+      - name: Download and install BYOND 516.${{ steps.ver.outputs.minor }} (temporary)
+        env:
+          BYOND_MINOR: ${{ steps.ver.outputs.minor }}
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 3 -H "User-Agent: byond-runtime CI" \
+            "https://www.byond.com/download/build/516/516.${BYOND_MINOR}_byond_linux.zip" \
+            -o /tmp/byond.zip
+          unzip -q /tmp/byond.zip -d /tmp/byond_src
+          cd /tmp/byond_src/byond
+          sed -i 's|install:|&\n\tmkdir -p $(MAN_DIR)/man6|' Makefile
+          make install
+          rm -rf /tmp/byond.zip /tmp/byond_src
+
+      - name: Verify catalog recipes against BYOND 516.${{ steps.ver.outputs.minor }}
+        env:
+          BYOND_MINOR: ${{ steps.ver.outputs.minor }}
+        run: |
+          cargo run --locked -p byond-catalog --example verify-recipes -- \
+            /usr/local/byond/bin/libbyond.so "$BYOND_MINOR"
+
+      - name: Build Linux x86 release libraries
+        run: |
+          cargo build --release --locked --target i686-unknown-linux-gnu \
+            -p byond-memprofile -p datum-refscanner -p byond-speedups -p byond-tracy \
+            -p byond-world-cpu
+
+      - name: Run live byond-speedups and hub socket tests
+        env:
+          BYOND_MINOR: ${{ steps.ver.outputs.minor }}
+          BYOND_SPEEDUPS_ALLOW_FORWARD: '1'
+        run: |
+          set -euo pipefail
+          bash crates/byond-speedups/run_tests.sh
+          bash crates/byond-speedups/run_hub_socket_test.sh
+
+      - name: Stage libraries, debug info, and checksums
+        run: |
+          set -euo pipefail
+          out=target/i686-unknown-linux-gnu/release
+          objcopy="$(rustc --print sysroot)/lib/rustlib/x86_64-unknown-linux-gnu/bin/llvm-objcopy"
+          mkdir -p dist
+          for lib in byond_memprofile datum_refscanner byond_speedups byond_tracy byond_world_cpu; do
+            "$objcopy" --compress-debug-sections=zstd "$out/lib$lib.so" "dist/lib$lib.so"
+            "$objcopy" --compress-debug-sections=zstd "$out/lib$lib.so.dwp" "dist/lib$lib.so.dwp"
+          done
+          sh ci/check-linux.sh dist/*.so
+          cp THIRD-PARTY-LICENSES.txt \
+            crates/byond-memprofile/memprofile.dm \
+            crates/datum-refscanner/refscanner.dm \
+            crates/byond-tracy/byond_tracy.dm \
+            dist/
+          (cd dist && sha256sum * > SHA256SUMS)
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-516.${{ steps.ver.outputs.minor }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [verify-and-build-linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" dist/* --draft --verify-tag --generate-notes --repo "$GITHUB_REPOSITORY"
+          gh release edit "$TAG" --draft=false --repo "$GITHUB_REPOSITORY"
