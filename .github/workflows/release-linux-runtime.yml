@@ -1,6 +1,8 @@
-name: BYOND Release
+name: Release Linux Runtime
 
 on:
+  pull_request:
+    branches: [main]
   push:
     tags: ['byond-*']
   workflow_dispatch:
@@ -10,6 +12,11 @@ on:
         required: true
         default: '1694'
         type: string
+      publish_release:
+        description: 'Publish or update GitHub Release byond-516.<minor> after tests pass'
+        required: false
+        default: true
+        type: boolean
 
 permissions: {}
 
@@ -23,6 +30,8 @@ jobs:
     container: rust:1.99.1-bookworm
     permissions:
       contents: read
+    outputs:
+      minor: ${{ steps.ver.outputs.minor }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -32,9 +41,11 @@ jobs:
         run: |
           if [ -n "${{ github.event.inputs.byond_minor }}" ]; then
             minor="${{ github.event.inputs.byond_minor }}"
-          else
+          elif [ "${{ github.ref_type }}" = "tag" ]; then
             minor="${GITHUB_REF_NAME#byond-516.}"
             minor="${minor#byond-}"
+          else
+            minor="$(sed -n 's/.*CHECKED_BUILDS.*= *&\[\([^]]*\)\].*/\1/p' crates/byond-speedups/src/code.rs | tr ', ' '\n' | grep -E '^[0-9]+$' | sort -n | tail -n1)"
           fi
           case "$minor" in
             ''|*[!0-9]*)
@@ -112,7 +123,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: github.ref_type == 'tag'
+    if: (github.event_name == 'workflow_dispatch' && inputs.publish_release) || github.ref_type == 'tag'
     needs: [verify-and-build-linux]
     runs-on: ubuntu-latest
     permissions:
@@ -124,7 +135,28 @@ jobs:
           merge-multiple: true
       - env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          MINOR: ${{ needs.verify-and-build-linux.outputs.minor }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          TARGET_SHA: ${{ github.sha }}
         run: |
-          gh release create "$TAG" dist/* --draft --verify-tag --generate-notes --repo "$GITHUB_REPOSITORY"
-          gh release edit "$TAG" --draft=false --repo "$GITHUB_REPOSITORY"
+          set -euo pipefail
+          if [ "$REF_TYPE" = "tag" ]; then
+            TAG="$REF_NAME"
+          else
+            TAG="byond-516.${MINOR}"
+          fi
+          TITLE="byond-runtime for BYOND 516.${MINOR} (Linux)"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" -f sha="$TARGET_SHA" -F force=true || true
+            gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$TAG" --title "$TITLE" --latest --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" dist/* \
+              --target "$TARGET_SHA" \
+              --title "$TITLE" \
+              --draft \
+              --generate-notes \
+              --repo "$GITHUB_REPOSITORY"
+            gh release edit "$TAG" --draft=false --latest --repo "$GITHUB_REPOSITORY"
+          fi
